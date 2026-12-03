@@ -1,5 +1,5 @@
 // Offline-Unterstützung: Bei jeder neuen Version die Nummer erhöhen.
-const CACHE = 'gesundheitstagebuch-v3';
+const CACHE = 'gesundheitstagebuch-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

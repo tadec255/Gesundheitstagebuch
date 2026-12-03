@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="de">
 <head>
-<title>Gesundheitstagebuch</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Gesundheitstagebuch</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Tagebuch">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
 <style>
 /* Layout: einspaltige Handy-App, Tab-Leiste unten, Eingaben als Bottom-Sheets */
-:root{--bg:#f3f6f6;--card:#fff;--text:#14201f;--muted:#5f6b6a;--line:#e1e8e7;--accent:#0f766e;--accent-2:#14b8a6;--on-accent:#fff;--soft:#e3f3f1;--danger:#c81e1e;--on-danger:#fff;--chip:#eaf0ef;--flag:#a14a06;--flag-bg:#fdf1d6;--shadow:0 1px 2px rgba(16,40,38,.07);--scrim:rgba(0,0,0,.4);--appl:20,184,166}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}
+:root{--pre:#c2410c;--bg:#f3f6f6;--card:#fff;--text:#14201f;--muted:#5f6b6a;--line:#e1e8e7;--accent:#0f766e;--accent-2:#14b8a6;--on-accent:#fff;--soft:#e3f3f1;--danger:#c81e1e;--on-danger:#fff;--chip:#eaf0ef;--flag:#a14a06;--flag-bg:#fdf1d6;--shadow:0 1px 2px rgba(16,40,38,.07);--scrim:rgba(0,0,0,.4);--appl:20,184,166}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pre:#fb923c;--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--pre:#fb923c;--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
 main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(100px + env(safe-area-inset-bottom,0px))}
@@ -168,12 +168,24 @@ ol{padding-left:20px;margin:8px 0}
 .inl input{flex:1;min-width:0}
 .item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .item .grow{font-size:14px}
+.nut{font-size:12px;color:var(--muted)}
 .xbtn{background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px;flex:none}
 .panel.still{animation:none}
+/* Auslöser-Analyse */
+.ana{margin-top:6px}
+.arow{padding:9px 0;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}
+.arow .an{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:600}
+.arow .an span:first-child{min-width:0;overflow-wrap:anywhere}
+.arow .an .muted{font-weight:400;white-space:nowrap}
+.bar2{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;margin-top:4px;color:var(--muted);text-align:right}
+.bar2 .tr2{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;display:block}
+.bar2 .tr2 i{display:block;height:100%;border-radius:4px}
+.bar2.p{color:var(--text)}.bar2.p .tr2 i{background:var(--pre)}
+.bar2.b .tr2 i{background:var(--muted);opacity:.6}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
 <main id="main"></main>
 <button id="fab" aria-label="Symptom eintragen" onclick="app.fab()">+</button>
 <nav id="tabs">
@@ -219,6 +231,22 @@ const INTENS={1:'leicht',2:'mittel',3:'intensiv'};
 const FOODTAGS=['fettig','zuckerreich','scharf','Milchprodukte','Gluten','Fast Food','Alkohol','Koffein','spät gegessen','sehr viel gegessen'];
 const EVENTS=['Feiern/Party','Ausgehen','Freunde getroffen','Familie','Date','Reise','Prüfung/Abgabe','lange gearbeitet','viel Bildschirm','allein/zurückgezogen'];
 const fmtNum=n=>String(n).replace('.',',');
+const isMensa=m=>/^\s*mensa\s*:/i.test(String(m&&m.text||''));
+const FOOD_UNITS='g|kg|mg|ml|l|dl|cl|el|tl|stk|stück|scheiben?|prisen?|handvoll|tassen?|becher|dosen?|pck|packung(?:en)?|bund|zehen?|gläser|glas|portion(?:en)?|msp|schuss|spritzer|würfel|blätter|blatt|stangen?|zweige?';
+function cleanFood(x){
+  x=String(x||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+  const num='(?:ca\\.?\\s*|etwa\\s*)?[\\d½¼¾⅓⅔]+(?:[.,\\/–-]\\d+)?';
+  x=x.replace(new RegExp('^'+num+'\\s*(?:(?:'+FOOD_UNITS+')\\.?(?=\\s|$))?\\s*','i'),'');
+  x=x.replace(/^(?:eine?\s+(?:prise|handvoll|schuss|spritzer)|eine?n?|etwas|wenig|viel|halbe?n?)\s+/i,'');
+  x=x.replace(new RegExp('\\s+'+num+'\\s*(?:'+FOOD_UNITS+')?\\.?$','i'),'');
+  x=x.replace(/^[-–•*]\s*/,'').trim();
+  return x?x.charAt(0).toUpperCase()+x.slice(1):'';
+}
+function foodsFromIngredients(s){if(!s)return[];const seen=new Set(),out=[];
+  String(s).split(/[,;\n]|\s+und\s+|\s+\+\s+/i).forEach(p=>{const f=cleanFood(p),k=f.toLowerCase();if(f&&f.length<=40&&!seen.has(k)){seen.add(k);out.push(f);}});return out;}
+function mealFoods(m){if(Array.isArray(m.foods)&&m.foods.length)return m.foods;return isMensa(m)?[]:foodsFromIngredients(m.ingredients);}
+function normDay(v){const d=Object.assign({stress:null,sleep:null,sport:[],meals:[],events:[],note:''},v);
+  d.meals=(Array.isArray(d.meals)?d.meals:[]).filter(m=>m&&typeof m==='object').map(m=>Object.assign({tags:[]},m,{foods:Array.isArray(m.foods)?m.foods:mealFoods(m)}));return d;}
 
 /* ---------- Fotos (IndexedDB) ---------- */
 const IDB={_db:null,
@@ -248,7 +276,7 @@ function normalize(d){
     entries:Array.isArray(d.entries)?d.entries.filter(x=>x&&x.id&&x.typeId&&x.ts):[],
     illnesses:Array.isArray(d.illnesses)?d.illnesses.filter(x=>x&&x.id&&x.start).map(x=>Object.assign({days:{}},x)):[],
     therapies:Array.isArray(d.therapies)?d.therapies.filter(x=>x&&x.id&&x.name&&x.start).map(x=>Object.assign({kind:'sonst',target:null,site:'',dose:'',plan:{times:1,per:'day'},end:null,note:'',apps:[],ratings:{},photos:[],outcome:null},x)):[],
-    days:(d.days&&typeof d.days==='object'&&!Array.isArray(d.days))?Object.fromEntries(Object.entries(d.days).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,Object.assign({stress:null,sleep:null,sport:[],meals:[],events:[],note:''},v)])):{},
+    days:(d.days&&typeof d.days==='object'&&!Array.isArray(d.days))?Object.fromEntries(Object.entries(d.days).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,normDay(v)])):{},
     settings:Object.assign({lastBackup:null,pin:null},d.settings||{})};
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s)return normalize(JSON.parse(s));}catch(e){}return empty();}
@@ -365,8 +393,8 @@ function viewHome(){
     const es=entriesOnDay(k);const mx=es.reduce((m,e)=>Math.max(m,e.severity),0);
     let ia=false,im=0;illnessesOn(k).forEach(i=>{ia=true;if(i.days[k])im=Math.max(im,i.days[k]);});
     const cls='d'+(k===t?' today':'')+(k===st.selDay?' sel':'')+(k>t?' future':'');
-    return '<button class="'+cls+'" onclick="app.selDay(\''+k+'\')" aria-label="'+fmtDay(k)+'"><span>'+d+'</span><span class="dot" style="background:'+(mx?sevColor(mx):'transparent')+'"></span><span class="ibar" style="background:'+(ia?(im?sevColor(im):'var(--muted)'):'transparent')+'"></span></button>';
-  })+'<div class="legend"><span><i class="dot" style="background:'+sevColor(6)+'"></i>Symptom (stärkstes)</span><span><i class="ibar" style="width:16px;background:var(--muted)"></i>Krankheit</span><span><span class="scale"></span> leicht → stark</span></div></div>';
+    return '<button class="'+cls+'" onclick="app.selDay(\''+k+'\')" aria-label="'+fmtDay(k)+'"><span'+(hasMeals(k)?' style="color:var(--accent);font-weight:700"':'')+'>'+d+'</span><span class="dot" style="background:'+(mx?sevColor(mx):'transparent')+'"></span><span class="ibar" style="background:'+(ia?(im?sevColor(im):'var(--muted)'):'transparent')+'"></span></button>';
+  })+'<div class="legend"><span><i class="dot" style="background:'+sevColor(6)+'"></i>Symptom (stärkstes)</span><span><i class="ibar" style="width:16px;background:var(--muted)"></i>Krankheit</span><span><b style="color:var(--accent)">12</b> Essen eingetragen</span><span><span class="scale"></span> leicht → stark</span></div></div>';
   const es=entriesOnDay(st.selDay);
   h+='<h3>'+(st.selDay===t?'Heute':fmtDay(st.selDay))+'</h3>';
   const ills=illnessesOn(st.selDay);
@@ -443,6 +471,7 @@ function viewSymptom(id){
   h+='<div class="stats"><div><b>'+s.es.length+'</b><span>Einträge</span></div><div><b>'+(s.es.length?s.avgAll.toFixed(1):'–')+'</b><span>Ø Stärke</span></div><div><b>'+Object.keys(byDay).length+'</b><span>Tage</span></div></div>';
   h+='<div class="card">'+calendar(st.month,(k,d)=>{const v=byDay[k];return '<div class="d heat'+(k===todayKey()?' today':'')+'" style="'+(v?'background:'+sevColor(v)+';color:#fff':'')+'">'+d+'</div>';})+'<div class="legend"><span>Farbe = stärkster Eintrag am Tag</span><span><span class="scale"></span></span></div></div>';
   h+='<div class="card"><div class="row"><b>Verlauf</b><div class="seg"><button class="'+(st.chartMode==='week'?'on':'')+'" onclick="app.chart(\'week\')">Wochen</button><button class="'+(st.chartMode==='month'?'on':'')+'" onclick="app.chart(\'month\')">Monate</button></div></div>'+symptomChart(s.es,st.chartMode)+'<div class="muted small">Balken = Anzahl (links) · Punkte = Ø Stärke (rechts)</div></div>';
+  h+=foodAnalysisCard(id);
   const sus=s.es.filter(e=>e.suspect);
   if(sus.length){
     const agg={};sus.forEach(e=>{const k=(e.suspectText||'ohne Angabe').trim();const key=k.toLowerCase();agg[key]=agg[key]||{name:k,n:0};agg[key].n++;});
@@ -452,6 +481,56 @@ function viewSymptom(id){
   if(ths.length)h+='<div class="card"><b>Therapien dagegen</b>'+ths.map(x=>'<div><button class="link" onclick="app.openTher(\''+x.id+'\')">'+kindOf(x)[0]+' '+esc(x.name)+'</button></div>').join('')+'</div>';
   h+='<h3>Alle Einträge</h3>'+s.es.map(e=>entryRow(e,true)).join('');
   return h;
+}
+
+/* ---------- Auslöser-Analyse (Essen) ---------- */
+const mealMin=(k,t)=>{if(!/^\d{2}:\d{2}$/.test(t||''))return null;return Math.round(parseKey(k).getTime()/60000)+(+t.slice(0,2))*60+(+t.slice(3,5));};
+const tsMin=ts=>mealMin(ts.slice(0,10),ts.slice(11,16));
+function timeBucket(t){if(!/^\d{2}:\d{2}$/.test(t||''))return null;const h=+t.slice(0,2);
+  return h<10?'morgens (vor 10 Uhr)':h<14?'mittags (10–14 Uhr)':h<17?'nachmittags (14–17 Uhr)':h<20?'abends (17–20 Uhr)':'spät (ab 20 Uhr)';}
+function featOf(meals){const s={food:new Map(),tag:new Map(),time:new Map()};
+  meals.forEach(m=>{mealFoods(m).forEach(f=>s.food.set(f.toLowerCase(),f));
+    (m.tags||[]).forEach(t=>{if(t)s.tag.set(String(t).toLowerCase(),t);});
+    if(isMensa(m))s.tag.set('§mensa','Mensa (Zutaten unbekannt)');
+    const b=timeBucket(m.time);if(b)s.time.set(b,b);});
+  return s;}
+function foodAnalysis(id){
+  const allE=entriesOf(id),ents=allE.filter(e=>!e.illnessId),symDays=new Set(allE.map(e=>e.ts.slice(0,10)));
+  const all=[];Object.keys(db.days).forEach(k=>(db.days[k].meals||[]).forEach(m=>{const t=mealMin(k,m.time);if(t!=null)all.push({t,m});}));
+  const pre=[],gaps=[];let noData=0;
+  ents.forEach(e=>{const et=tsMin(e.ts);if(et==null)return;
+    const w=all.filter(x=>x.t>=et-360&&x.t<=et-60);
+    const last=all.filter(x=>x.t<=et&&x.t>=et-720).reduce((a,x)=>Math.max(a,x.t),-Infinity);if(isFinite(last))gaps.push((et-last)/60);
+    if(!w.length){noData++;return;}pre.push(featOf(w.map(x=>x.m)));});
+  const mealDays=Object.keys(db.days).filter(k=>db.days[k].meals&&db.days[k].meals.length).sort();
+  const base=mealDays.filter(k=>!symDays.has(k)).map(k=>featOf(db.days[k].meals));
+  const span=mealDays.length?diffDays(mealDays[0],mealDays[mealDays.length-1])+1:0;
+  return{ents,pre,base,noData,gaps,span,excluded:allE.length-ents.length};
+}
+function compareFeat(pre,base,kind){const cp=new Map(),cb=new Map(),lab=new Map();
+  pre.forEach(s=>s[kind].forEach((v,k)=>{cp.set(k,(cp.get(k)||0)+1);lab.set(k,v);}));
+  base.forEach(s=>s[kind].forEach((v,k)=>{cb.set(k,(cb.get(k)||0)+1);if(!lab.has(k))lab.set(k,v);}));
+  return [...cp.keys()].filter(k=>cp.get(k)>=2).map(k=>{const p=cp.get(k)/pre.length,b=(cb.get(k)||0)/base.length;return{label:lab.get(k),n:cp.get(k),p,b,d:p-b};})
+    .sort((a,b)=>b.d-a.d||b.n-a.n).slice(0,10);}
+const pct=x=>Math.round(x*100)+' %';
+function foodAnalysisCard(id){
+  const A=foodAnalysis(id),n=A.ents.length;
+  const note='<p class="muted small" style="margin-top:10px">⚠️ Das sind Hinweise, keine Beweise. Ein Zusammenhang kann Zufall sein oder einen anderen Grund haben, z. B. Stress am selben Tag. Aussagekräftig wird es erst ab etwa 2–3 Wochen Daten. Bevor du Lebensmittel dauerhaft weglässt, sprich am besten mit deiner Ärztin oder deinem Arzt.</p>';
+  let h='<div class="card"><b>🍽️ Was hast du davor gegessen?</b><p class="muted small">Mahlzeiten 1–6 Stunden vor jedem Eintrag, verglichen mit Tagen ohne Beschwerden.</p>';
+  if(n<5)return h+'<p class="small">Noch zu wenige Einträge für Prozentwerte: <b>'+n+' von mindestens 5</b>. Trag weiter Symptome und Mahlzeiten mit Uhrzeit ein.</p>'+note+'</div>';
+  if(A.pre.length<3)return h+'<p class="small">Vor '+A.noData+' von '+n+' Einträgen ist in den 6 Stunden davor kein Essen mit Uhrzeit eingetragen. Es braucht mindestens 3 Einträge mit Essen davor.</p>'+note+'</div>';
+  if(A.base.length<3)return h+'<p class="small">Es braucht noch ein paar Tage <b>ohne</b> diese Beschwerden, an denen du Essen eingetragen hast (bisher '+A.base.length+'). Nur so lässt sich vergleichen.</p>'+note+'</div>';
+  const mode=st.anaMode||'food',rows=compareFeat(A.pre,A.base,mode);
+  h+='<div class="seg" style="margin-top:4px"><button class="'+(mode==='food'?'on':'')+'" onclick="app.ana(\'food\')">Lebensmittel</button><button class="'+(mode==='tag'?'on':'')+'" onclick="app.ana(\'tag\')">Kategorien</button><button class="'+(mode==='time'?'on':'')+'" onclick="app.ana(\'time\')">Uhrzeit</button></div>';
+  h+='<div class="legend"><span><i class="lg" style="background:var(--pre)"></i>vor Beschwerden</span><span><i class="lg" style="background:var(--muted);opacity:.6"></i>an Tagen ohne Beschwerden</span></div>';
+  if(!rows.length)h+='<p class="muted small">Noch nichts taucht mindestens zweimal vor Beschwerden auf.</p>';
+  else h+='<div class="ana">'+rows.map(r=>'<div class="arow"><div class="an"><span>'+esc(r.label)+'</span><span class="muted small">'+r.n+'× davor · '+(r.d>=0?'+':'−')+Math.abs(Math.round(r.d*100))+' Pkt.</span></div>'
+    +'<div class="bar2 p"><span class="tr2"><i style="width:'+Math.round(r.p*100)+'%"></i></span><span>'+pct(r.p)+'</span></div>'
+    +'<div class="bar2 b"><span class="tr2"><i style="width:'+Math.round(r.b*100)+'%"></i></span><span>'+pct(r.b)+'</span></div></div>').join('')+'</div>';
+  const avgGap=A.gaps.length?A.gaps.reduce((a,b)=>a+b,0)/A.gaps.length:null;
+  h+='<p class="muted small">Basis: '+A.pre.length+' Einträge mit Essen davor · '+A.base.length+' Tage ohne Beschwerden'+(A.noData?' · bei '+A.noData+' Einträgen war davor kein Essen eingetragen':'')+(A.excluded?' · '+A.excluded+' Einträge während einer Krankheit nicht mitgezählt':'')+'.'+(avgGap!=null?' Zuletzt gegessen hast du im Schnitt '+fmtNum(avgGap.toFixed(1))+' Stunden vor den Beschwerden.':'')+'</p>';
+  if(A.span<14)h+='<p class="small" style="color:var(--flag)">Bisher erst '+A.span+' Tage mit Essensdaten. Die Werte können sich noch stark ändern.</p>';
+  return h+note+'</div>';
 }
 
 /* ---------- Eintrag-Formular ---------- */
@@ -636,6 +715,11 @@ function cmpHtml(t){
 
 /* ---------- Mein Tag (mögliche Auslöser) ---------- */
 const usedTags=(base,getter)=>{const s=new Set(base);Object.values(db.days).forEach(d=>getter(d).forEach(x=>{if(x)s.add(x);}));return [...s];};
+const nutLine=m=>{const p=[];if(m.kcal!=null)p.push(Math.round(m.kcal)+' kcal');if(m.protein!=null)p.push(Math.round(m.protein)+' g Protein');if(m.carbs!=null)p.push(Math.round(m.carbs)+' g KH');if(m.fat!=null)p.push(Math.round(m.fat)+' g Fett');return p.join(' · ');};
+function mealHtml(m){const n=nutLine(m),tg=Array.isArray(m.tags)?m.tags:[];
+  return (m.time?'<b>'+esc(m.time)+'</b> ':'')+esc(m.text)+(m.plan?' <span class="tag">aus Plan</span>':'')+(n?'<br><span class="nut">'+n+'</span>':'')+(m.ingredients?'<br><span class="nut">'+esc(m.ingredients)+'</span>':(Array.isArray(m.foods)&&m.foods.length?'<br><span class="nut">'+m.foods.map(esc).join(', ')+'</span>':''))+(isMensa(m)?' <span class="tag">Zutaten unbekannt</span>':'')+(tg.length?'<br>'+tg.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'');}
+function mealTotals(ms){let k=0,p=0,c=0;ms.forEach(m=>{if(m.kcal!=null){k+=+m.kcal;c++;}if(m.protein!=null)p+=+m.protein;});return c?'<div class="small" style="margin-top:8px"><b>Summe: '+Math.round(k)+' kcal · '+Math.round(p)+' g Protein</b></div>':'';}
+const hasMeals=k=>!!(db.days[k]&&db.days[k].meals&&db.days[k].meals.length);
 function daySummary(k){
   const d=db.days[k],t=todayKey();
   if(!d){const evening=k===t&&new Date().getHours()>=17;
@@ -644,11 +728,15 @@ function daySummary(k){
   if(d.stress)r+='<div><span>Stress</span><div><i class="pill" style="background:'+stressColor(d.stress)+'">'+d.stress+'</i>'+STRESS[d.stress]+'</div></div>';
   if(d.sleep!=null)r+='<div><span>Schlaf</span><div>'+fmtNum(d.sleep)+' Stunden</div></div>';
   if(d.sport.length)r+='<div><span>Sport</span><div>'+d.sport.map(s=>esc(s.type)+(s.min?' '+s.min+' min':'')+' · '+INTENS[s.int||2]).join('<br>')+'</div></div>';
-  if(d.meals.length)r+='<div><span>Essen</span><div>'+[...d.meals].sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(m=>(m.time?'<b>'+m.time+'</b> ':'')+esc(m.text)+(m.tags.length?'<br>'+m.tags.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'')).join('<div style="height:6px"></div>')+'</div></div>';
+  if(d.meals.length)r+='<div><span>Essen</span><div>'+[...d.meals].sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(mealHtml).join('<div style="height:8px"></div>')+mealTotals(d.meals)+'</div></div>';
   if(d.events.length)r+='<div><span>Unternommen</span><div>'+d.events.map(x=>'<span class="tag">'+esc(x)+'</span>').join('')+'</div></div>';
   if(d.note)r+='<div><span>Notiz</span><div class="pre">'+esc(d.note)+'</div></div>';
   return '<div class="card"><div class="row"><b>Mein Tag</b><button class="link" onclick="app.dayForm(\''+k+'\')">Bearbeiten</button></div><div class="dl">'+r+'</div></div>';
 }
+function recentFoods(sel){const seen=new Set(),out=[];
+  (sel||[]).forEach(f=>{const k=f.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(f);}});
+  Object.keys(db.days).sort().reverse().forEach(k=>{[...(db.days[k].meals||[])].sort((a,b)=>(b.time||'').localeCompare(a.time||'')).forEach(m=>mealFoods(m).forEach(f=>{const x=f.toLowerCase();if(!seen.has(x)&&out.length<24){seen.add(x);out.push(f);}}));});
+  return out;}
 function chipRow(list,isOn,fn){return list.map(x=>'<button class="chip sm'+(isOn(x)?' on':'')+'" data-v="'+esc(x)+'" onclick="'+fn+'(this.dataset.v)">'+esc(x)+'</button>').join('');}
 function daySheet(){
   const d=st.dd,k=st.ddKey,nm=st.nm,ns=st.ns;
@@ -660,9 +748,9 @@ function daySheet(){
     +'<div class="addbox"><div>'+chipRow(sportTypes,x=>ns.type===x,'app.nsType')+'</div><div class="inl"><input id="nsCustom" placeholder="oder andere Sportart" value="'+(sportTypes.includes(ns.type)?'':esc(ns.type))+'" oninput="app.nsSet(\'type\',this.value)"></div>'
     +'<div class="inl"><input id="nsMin" type="number" inputmode="numeric" min="0" placeholder="Minuten" value="'+esc(ns.min)+'" oninput="app.nsSet(\'min\',this.value)" style="flex:0 0 110px"><div class="seg">'+[1,2,3].map(n=>'<button class="'+(ns.int===n?'on':'')+'" onclick="app.nsInt('+n+')">'+INTENS[n]+'</button>').join('')+'</div></div>'
     +'<button class="btn small" style="margin-top:10px" onclick="app.nsAdd()">+ Sport hinzufügen</button></div></div>';
-  h+='<div class="sect"><h3>Ernährung</h3>'+[...d.meals].map((m,i)=>[m,i]).sort((a,b)=>(a[0].time||'').localeCompare(b[0].time||'')).map(([m,i])=>'<div class="item"><span class="grow">'+(m.time?'<b>'+m.time+'</b> ':'')+esc(m.text)+(m.tags.length?'<br>'+m.tags.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'')+'</span><button class="xbtn" onclick="app.ddDel(\'meals\','+i+')" aria-label="Entfernen">✕</button></div>').join('')
+  h+='<div class="sect"><h3>Ernährung</h3>'+[...d.meals].map((m,i)=>[m,i]).sort((a,b)=>(a[0].time||'').localeCompare(b[0].time||'')).map(([m,i])=>'<div class="item"><span class="grow">'+mealHtml(m)+'</span><button class="xbtn" onclick="app.ddDel(\'meals\','+i+')" aria-label="Entfernen">✕</button></div>').join('')
     +'<div class="addbox"><div class="inl" style="margin-top:0"><input id="nmTime" type="time" value="'+esc(nm.time)+'" oninput="app.nmSet(\'time\',this.value)" style="flex:0 0 110px"><input id="nmText" placeholder="Was hast du gegessen/getrunken?" value="'+esc(nm.text)+'" oninput="app.nmSet(\'text\',this.value)"></div>'
-    +'<div style="margin-top:8px">'+chipRow([...new Set(foodTags)],x=>nm.tags.includes(x),'app.nmTag')+'</div><div class="inl"><input id="nmCustom" placeholder="eigene Kategorie, z. B. Nüsse"><button class="btn small" onclick="app.nmCustom()">+</button></div>'
+    +'<div class="muted small" style="margin-top:10px">Lebensmittel</div><div style="margin-top:4px">'+chipRow(recentFoods(nm.foods),x=>nm.foods.some(f=>f.toLowerCase()===x.toLowerCase()),'app.nmFood')+'</div><div class="inl"><input id="nmFoodIn" placeholder="weitere, z. B. Apfel, Zimt" value="'+esc(nm.foodIn||'')+'" oninput="app.nmSet(\'foodIn\',this.value)"><button class="btn small" onclick="app.nmFoodAdd()">+</button></div><div class="muted small" style="margin-top:10px">Kategorien</div><div style="margin-top:4px">'+chipRow([...new Set(foodTags)],x=>nm.tags.includes(x),'app.nmTag')+'</div><div class="inl"><input id="nmCustom" placeholder="eigene Kategorie, z. B. Nüsse"><button class="btn small" onclick="app.nmCustom()">+</button></div>'
     +'<button class="btn small" style="margin-top:10px" onclick="app.nmAdd()">+ Mahlzeit hinzufügen</button></div></div>';
   h+='<div class="sect"><h3>Unternehmungen & Soziales</h3><div>'+chipRow([...new Set(evTags)],x=>d.events.includes(x),'app.ddEvent')+'</div><div class="inl"><input id="evCustom" placeholder="Eigenes, z. B. Konzert"><button class="btn small" onclick="app.evCustom()">+</button></div></div>';
   h+='<div class="sect"><h3><label for="ddNote" style="margin:0;font-size:16px">Notiz</label></h3><textarea id="ddNote" rows="2" placeholder="Sonst noch etwas Besonderes?" oninput="app.ddNote(this.value)">'+esc(d.note)+'</textarea></div>';
@@ -680,6 +768,7 @@ function viewData(){
     +'<p class="muted small">Die PIN ist ein Sichtschutz. Die gespeicherten Daten werden dadurch nicht zusätzlich verschlüsselt.</p></div>'
   +'<div class="card"><b>💾 Backup</b><p class="muted small">Deine Daten liegen nur auf diesem Gerät, nichts wird hochgeladen. Speichere regelmäßig eine Backup-Datei, z. B. in iCloud Drive. Fotos sind im Backup enthalten.</p><p class="small">Letztes Backup: <b>'+(lb?fmtDate(lb.slice(0,10)):'noch nie')+'</b></p>'
   +'<button class="btn primary" onclick="app.exportData()">Backup exportieren</button><button class="btn" onclick="document.getElementById(\'imp\').click()">Backup importieren</button><input type="file" id="imp" accept=".json,application/json" class="hidden" onchange="app.importData(this)"></div>'
+  +'<div class="card"><b>🍽️ Ernährungsplan importieren</b><p class="muted small">Trägt Mahlzeiten mit Uhrzeit, Zutaten und Nährwerten aus einer Plan-Datei (.json) bei „Mein Tag“ ein. Deine übrigen Daten bleiben erhalten. Was du anders gegessen hast, kannst du danach im Tag löschen oder neu eintragen.</p><button class="btn primary" onclick="document.getElementById(\'impMeals\').click()">Plan-Datei wählen</button><input type="file" id="impMeals" accept=".json,application/json" class="hidden" onchange="app.importMeals(this)"></div>'
   +'<div class="card"><b>Übersicht</b><p class="muted small">'+db.entries.length+' Symptom-Einträge · '+db.entries.filter(e=>e.suspect).length+' mit Verdacht · '+db.illnesses.length+' Krankheiten · '+db.therapies.length+' Therapien · '+nPh+' Fotos · '+Object.keys(db.days).length+' Tage protokolliert</p></div>'
   +'<div class="card"><b>📱 Als App aufs iPhone</b><ol class="small"><li>Diese Seite in Safari öffnen</li><li>Teilen-Symbol antippen</li><li>„Zum Home-Bildschirm“ wählen</li></ol><p class="muted small">Danach immer über das Icon öffnen. Die Daten gehören zu der App auf dem Home-Bildschirm.</p></div>'
   +'<div class="card"><b>Gefahrenzone</b><br><button class="btn danger" onclick="app.wipe()">Alle Daten löschen</button></div>';
@@ -707,6 +796,23 @@ function importData(input){
       n.settings.pin=db.settings.pin;
       try{await IDB.clear();urlCache.forEach(u=>URL.revokeObjectURL(u));urlCache.clear();if(d.photos)for(const id in d.photos)await IDB.put(id,dataURLToBlob(d.photos[id]));}catch(e){toast('Fotos konnten nicht übernommen werden');}
       db=n;save();st.id=null;render();toast('Backup geladen ✓');});};
+  r.readAsText(f);
+}
+function importMeals(input){
+  const f=input.files&&input.files[0];input.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||d.format!=='gesundheitstagebuch-mahlzeiten'||!Array.isArray(d.meals))throw 0;}catch(e){toast('Diese Datei ist kein Ernährungsplan.');return;}
+    const ms=d.meals.filter(m=>m&&/^\d{4}-\d{2}-\d{2}$/.test(m.date)&&String(m.text||'').trim());
+    if(!ms.length){toast('Keine Mahlzeiten in der Datei');return;}
+    const days=[...new Set(ms.map(m=>m.date))].sort();
+    ask(ms.length+' Mahlzeiten an '+days.length+' Tagen'+(d.title?' aus „'+d.title+'“':'')+' eintragen? Deine übrigen Einträge bleiben erhalten. Wurde dieselbe Datei schon einmal importiert, werden diese Mahlzeiten aktualisiert statt doppelt eingetragen.','Eintragen',()=>{
+      const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
+      ms.forEach(m=>{const k=m.date;const day=db.days[k]||(db.days[k]={stress:null,sleep:null,sport:[],meals:[],events:[],note:''});
+        const id='plan-'+String(m.id||(k+'-'+(m.time||'')+'-'+m.text));
+        const meal={id,plan:true,time:/^\d{2}:\d{2}$/.test(m.time||'')?m.time:'',text:String(m.text).trim(),ingredients:m.ingredients?String(m.ingredients).trim():'',kcal:num(m.kcal),protein:num(m.protein),carbs:num(m.carbs),fat:num(m.fat),tags:Array.isArray(m.tags)?m.tags.filter(x=>typeof x==='string'):[]};
+        meal.foods=Array.isArray(m.foods)?m.foods.map(x=>cleanFood(x)).filter(Boolean):(isMensa(meal)?[]:foodsFromIngredients(meal.ingredients));
+        const ix=day.meals.findIndex(x=>x.id===id);if(ix>=0)day.meals[ix]=meal;else day.meals.push(meal);});
+      save();st.tab='home';st.id=null;st.selDay=days[0];st.month=monthKey(days[0]);render();window.scrollTo(0,0);toast('Ernährungsplan eingetragen ✓');});};
   r.readAsText(f);
 }
 async function wipeAll(){db=empty();save();try{await IDB.clear();}catch(e){}urlCache.forEach(u=>URL.revokeObjectURL(u));urlCache.clear();}
@@ -760,6 +866,7 @@ window.app={
   mon(n){st.month=shiftMonth(st.month,n);render();},
   selDay(k){st.selDay=k;render();},
   chart(m){st.chartMode=m;render();},
+  ana(m){st.anaMode=m;render();},
   close:closeSheet,
   askOk(){const f=st.askFn;st.askFn=null;closeSheet();if(f)f();},
   fab(){
@@ -870,7 +977,7 @@ window.app={
   /* Mein Tag */
   dayForm(k){const d=db.days[k]||{};st.ddKey=k;
     st.dd={stress:d.stress||null,sleep:d.sleep!=null?d.sleep:null,sport:(d.sport||[]).map(x=>Object.assign({},x)),meals:(d.meals||[]).map(x=>Object.assign({},x,{tags:[...(x.tags||[])]})),events:[...(d.events||[])],note:d.note||''};
-    st.nm={time:k===todayKey()?nowTime():'',text:'',tags:[]};st.ns={type:'',min:'',int:2};openSheet(daySheet());},
+    st.nm={time:k===todayKey()?nowTime():'',text:'',tags:[],foods:[],foodIn:''};st.ns={type:'',min:'',int:2};openSheet(daySheet());},
   ddStress(n){st.dd.stress=st.dd.stress===n?null:n;refreshSheet(daySheet());},
   ddSleep(v){const n=parseFloat(String(v).replace(',','.'));st.dd.sleep=isNaN(n)?null:Math.max(0,Math.min(24,n));},
   ddNote(v){st.dd.note=v;},
@@ -885,8 +992,11 @@ window.app={
   nmSet(f,v){st.nm[f]=v;},
   nmTag(v){const t=st.nm.tags,i=t.indexOf(v);if(i>=0)t.splice(i,1);else t.push(v);refreshSheet(daySheet());},
   nmCustom(){const v=($('#nmCustom').value||'').trim();if(!v)return;if(!st.nm.tags.includes(v))st.nm.tags.push(v);refreshSheet(daySheet());},
-  nmAdd(quiet){const m=st.nm,text=(m.text||'').trim();if(!text&&!m.tags.length){if(!quiet)toast('Bitte eintragen, was du gegessen hast');return;}
-    st.dd.meals.push({id:uid(),time:m.time||'',text,tags:[...m.tags]});st.nm={time:'',text:'',tags:[]};if(!quiet)refreshSheet(daySheet());},
+  nmAdd(quiet){const m=st.nm;app.nmFoodAdd(true);let text=(m.text||'').trim();if(!text&&!m.tags.length&&!m.foods.length){if(!quiet)toast('Bitte eintragen, was du gegessen hast');return;}
+    if(!text)text=m.foods.join(', ');
+    st.dd.meals.push({id:uid(),time:m.time||'',text,tags:[...m.tags],foods:[...m.foods]});st.nm={time:'',text:'',tags:[],foods:[],foodIn:''};if(!quiet)refreshSheet(daySheet());},
+  nmFood(v){const f=st.nm.foods,i=f.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(i>=0)f.splice(i,1);else f.push(v);refreshSheet(daySheet());},
+  nmFoodAdd(quiet){const el=$('#nmFoodIn'),raw=(el?el.value:st.nm.foodIn)||'';foodsFromIngredients(raw).forEach(f=>{if(!st.nm.foods.some(x=>x.toLowerCase()===f.toLowerCase()))st.nm.foods.push(f);});st.nm.foodIn='';if(el)el.value='';if(!quiet)refreshSheet(daySheet());},
   daySave(){app.nsAdd(true);app.nmAdd(true);
     const d=st.dd,k=st.ddKey;d.note=(d.note||'').trim();
     const emptyDay=!d.stress&&d.sleep==null&&!d.sport.length&&!d.meals.length&&!d.events.length&&!d.note;
@@ -903,7 +1013,7 @@ window.app={
     ask('Ohne PIN kommst du nicht mehr an die Daten. App zurücksetzen und alle Daten auf diesem Gerät löschen? Danach kannst du ein Backup importieren.','Zurücksetzen',async()=>{await wipeAll();locked=false;hidePad();st.tab='home';st.id=null;render();toast('App zurückgesetzt');},true);
     const s=$('#sheet');const restore=()=>{if(locked&&s.classList.contains('hidden'))$('#lock').classList.remove('hidden');};
     const obs=new MutationObserver(()=>{if(s.classList.contains('hidden')){obs.disconnect();restore();}});obs.observe(s,{attributes:true,attributeFilter:['class']});},
-  exportData,importData,
+  exportData,importData,importMeals,
   wipe(){ask('Wirklich ALLE Daten löschen, auch Fotos?','Weiter',()=>setTimeout(()=>ask('Sicher? Ohne Backup lässt sich das nicht rückgängig machen.','Alles löschen',async()=>{await wipeAll();st.id=null;render();toast('Alle Daten gelöscht');},true),50),true);}
 };
 
@@ -912,5 +1022,5 @@ if(locked)showPad('unlock');
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
-</body>
+
 </html>
