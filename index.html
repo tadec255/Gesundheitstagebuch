@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="de">
+<head>
+<title>Gesundheitstagebuch</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tagebuch">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: einspaltige Handy-App, Tab-Leiste unten, Eingaben als Bottom-Sheets */
+:root{--bg:#f3f6f6;--card:#fff;--text:#14201f;--muted:#5f6b6a;--line:#e1e8e7;--accent:#0f766e;--accent-2:#14b8a6;--on-accent:#fff;--soft:#e3f3f1;--danger:#c81e1e;--on-danger:#fff;--chip:#eaf0ef;--flag:#a14a06;--flag-bg:#fdf1d6;--shadow:0 1px 2px rgba(16,40,38,.07);--scrim:rgba(0,0,0,.4);--appl:20,184,166}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1211;--card:#151d1c;--text:#e4ecea;--muted:#93a3a0;--line:#25302e;--accent:#2dd4bf;--accent-2:#14b8a6;--on-accent:#042420;--soft:#11302c;--danger:#f87171;--on-danger:#2a0707;--chip:#1e2826;--flag:#fbbf24;--flag-bg:#3a2a07;--shadow:none;--scrim:rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(100px + env(safe-area-inset-bottom,0px))}
+h1{font-size:28px;margin:8px 0 6px;letter-spacing:-.02em;text-wrap:balance;min-width:0;overflow-wrap:anywhere}
+h2{font-size:20px;margin:0}
+h3{font-size:17px;margin:20px 0 6px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}.small{font-size:13px}.hidden{display:none!important}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1;min-width:0}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:var(--shadow)}
+.card.warn{background:var(--flag-bg)}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 16px;background:var(--chip);margin:6px 6px 0 0;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.dangerfill{background:var(--danger);color:var(--on-danger)}
+.btn.small{padding:7px 12px;font-size:14px;margin:0;white-space:nowrap}
+.link{background:none;border:0;color:var(--accent);font-weight:600;padding:6px 0}
+.back{background:none;border:0;color:var(--accent);font-size:17px;padding:4px 0;margin-top:4px}
+.icon{background:var(--chip);border:0;border-radius:10px;width:36px;height:36px;font-size:20px;line-height:1;flex:none}
+/* Tabs */
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
+#tabs button{flex:1;min-width:0;background:none;border:0;padding:8px 0 7px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs button span{font-size:21px;line-height:1.1}
+#tabs button.on{color:var(--accent);font-weight:600}
+#fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(15,118,110,.35);z-index:11}
+/* Kalender */
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{font-size:11px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal .d{aspect-ratio:1/1.15;max-width:100%;border-radius:9px;background:var(--chip);border:2px solid transparent;font-size:12px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0}
+.cal .d.out{visibility:hidden}
+.cal .d.today{border-color:var(--accent)}
+.cal .d.sel{background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal .d.future{opacity:.45}
+.cal .d.heat{justify-content:center;font-weight:600}
+.cal .cnt{font-size:9px;line-height:1;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%}
+.ibar{height:4px;width:100%;border-radius:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;vertical-align:middle;margin-right:4px}
+.scale{display:inline-block;width:60px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(120,70%,44%),hsl(60,70%,44%),hsl(30,70%,44%),hsl(0,70%,44%));vertical-align:middle}
+/* Einträge */
+.entry{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:12px;margin:8px 0;box-shadow:var(--shadow)}
+.sev{flex:none;min-width:34px;height:34px;padding:0 6px;border-radius:17px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.note{display:block;margin-top:4px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.flag{display:inline-block;font-size:12px;font-weight:600;color:var(--flag);background:var(--flag-bg);border-radius:6px;padding:1px 6px;margin-left:4px}
+.tr{font-weight:700;font-size:15px}
+.tr.up{color:#dc2626}.tr.down{color:#16a34a}.tr.flat{color:var(--muted)}
+.trend{display:flex;gap:12px;align-items:center}
+.trend .ticon{font-size:26px;font-weight:700;width:30px;text-align:center}
+.trend.up .ticon{color:#dc2626}.trend.down .ticon{color:#16a34a}.trend.flat .ticon{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--card);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stats span{font-size:12px;color:var(--muted)}
+/* Diagramme */
+.chart{width:100%;height:auto;display:block;margin-top:8px}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--muted);font-size:10px}
+.chart .bar{fill:var(--accent-2);opacity:.35}
+.chart .line{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;opacity:.7}
+.chart .pt{stroke:var(--card);stroke-width:2}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;padding:5px 10px;border-radius:8px;font-size:13px}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:var(--shadow)}
+/* Krankheiten & Therapien */
+.ill{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:12px;margin:8px 0;box-shadow:var(--shadow);cursor:pointer}
+.strip{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0 4px}
+.strip .sc{width:14px;height:14px;border-radius:4px;border:0;padding:0}
+.strip button.sc{width:30px;height:30px;border-radius:8px;color:#fff;font-weight:600}
+.strip button.sc small{font-size:11px}
+.strip .sc.empty{background:var(--chip);color:var(--muted)}
+.illchip{display:inline-block;background:var(--chip);border-radius:8px;padding:3px 9px;margin:2px 4px 2px 0;font-size:13px}
+.sevrow{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.sevrow button{border:0;border-radius:9px;height:40px;color:#fff;font-weight:700;opacity:.4;min-width:0;padding:0}
+.sevrow button.on{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+.trow{display:flex;align-items:center;gap:10px;padding:10px 0 0;margin-top:10px;border-top:1px solid var(--line)}
+.trow .grow{cursor:pointer}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ba div{background:var(--chip);border-radius:12px;padding:10px;min-width:0}
+.ba b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.pgrid button{border:0;padding:0;background:var(--chip);border-radius:10px;overflow:hidden;aspect-ratio:1;max-width:100%;position:relative}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid button span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:5px;padding:1px 5px}
+label.addph{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;max-width:100%;border-radius:10px;border:2px dashed var(--line);color:var(--accent);font-size:26px;margin:0;cursor:pointer;font-weight:600}
+label.addph small{font-size:12px}
+img.big{width:100%;border-radius:12px;display:block;background:var(--chip);min-height:120px;margin-top:6px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cmp>div{min-width:0}
+.cmp img{width:100%;border-radius:10px;margin-top:6px;display:block;background:var(--chip);min-height:100px}
+.cmp select{padding:8px 10px}
+/* Sheets */
+.sheet{position:fixed;inset:0;background:var(--scrim);z-index:20;animation:fade .15s}
+.panel{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}@keyframes fade{from{opacity:0}}
+.sheethead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input[type=text],input:not([type]),input[type=date],input[type=datetime-local],input[type=number],input[type=time],textarea,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--chip);border:1px solid transparent;border-radius:12px;padding:11px 12px;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+label.check{display:flex;align-items:center;gap:10px;font-weight:600;margin-top:18px}
+label.check input{width:22px;height:22px;accent-color:var(--accent)}
+.chip{display:inline-block;border:0;border-radius:999px;padding:8px 13px;margin:0 6px 6px 0;background:var(--chip);font-size:15px}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.chip.sm{padding:5px 10px;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;margin-top:16px}
+.actions .btn.primary,.actions .btn.dangerfill{flex:1}
+.planrow{display:flex;gap:8px}
+.planrow input{width:84px;flex:none}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.pre{white-space:pre-wrap;margin:6px 0 0;overflow-wrap:anywhere}
+ol{padding-left:20px;margin:8px 0}
+/* PIN */
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.lockin{text-align:center;display:flex;flex-direction:column;align-items:center}
+.lockicon{font-size:40px}
+.lockin h2{margin:8px 0 4px}
+.lockin p{margin:0 0 18px;min-height:18px}
+.err{color:var(--danger)}
+.dots{display:flex;gap:16px;margin-bottom:26px}
+.dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--text)}
+.dots span.f{background:var(--text)}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;margin-bottom:16px}
+.keypad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--chip);font-size:28px}
+.keypad button.del{background:none;font-size:24px}
+.keypad button:active{background:var(--line)}
+/* Mein Tag */
+.dl>div{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:baseline}
+.dl>div:first-child{border-top:0}
+.dl>div>span{width:100px;flex:none;color:var(--muted);font-size:13px}
+.dl>div>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.pill{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;color:#fff;font-weight:700;font-size:13px;text-align:center;margin-right:4px}
+.tag{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
+.stressrow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.stressrow button{border:0;border-radius:10px;padding:8px 2px;color:#fff;opacity:.4;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.stressrow button b{font-size:17px}.stressrow button small{font-size:10px;line-height:1.15}
+.stressrow button.on{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+.sect{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}
+.sect>h3{margin:12px 0 4px;font-size:16px}
+.addbox{background:var(--chip);border-radius:12px;padding:10px;margin-top:8px}
+.addbox input,.addbox select{background:var(--card)}
+.addbox .chip{background:var(--card)}.addbox .chip.on{background:var(--accent)}
+.inl{display:flex;gap:8px;align-items:center;margin-top:8px}
+.inl input{flex:1;min-width:0}
+.item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.item .grow{font-size:14px}
+.xbtn{background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px;flex:none}
+.panel.still{animation:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<button id="fab" aria-label="Symptom eintragen" onclick="app.fab()">+</button>
+<nav id="tabs">
+  <button data-tab="home" onclick="app.tab('home')"><span>📅</span>Tagebuch</button>
+  <button data-tab="symptoms" onclick="app.tab('symptoms')"><span>📈</span>Symptome</button>
+  <button data-tab="ill" onclick="app.tab('ill')"><span>🤒</span>Krankheiten</button>
+  <button data-tab="ther" onclick="app.tab('ther')"><span>💊</span>Therapien</button>
+  <button data-tab="data" onclick="app.tab('data')"><span>⚙️</span>Daten</button>
+</nav>
+<div id="sheet" class="sheet hidden"></div>
+<div id="lock" class="lock hidden"></div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+const KEY='gesundheitstagebuch-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad2=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const todayKey=()=>dkey(new Date());
+const nowTime=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes());};
+const parseKey=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);};
+const addDays=(k,n)=>{const d=parseKey(k);d.setDate(d.getDate()+n);return dkey(d);};
+const diffDays=(a,b)=>Math.round((parseKey(b)-parseKey(a))/86400000);
+const monthKey=k=>k.slice(0,7);
+const shiftMonth=(m,n)=>{let y=+m.slice(0,4),mo=+m.slice(5,7)+n;while(mo<1){mo+=12;y--;}while(mo>12){mo-=12;y++;}return y+'-'+pad2(mo);};
+const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const fmtDay=k=>parseKey(k).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const fmtDate=k=>parseKey(k).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+const shortDate=k=>{const d=parseKey(k);return d.getDate()+'.'+(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);};
+const sevColor=s=>{s=Math.min(10,Math.max(1,s));return 'hsl('+Math.round(120-(s-1)*120/9)+',70%,44%)';};
+const mondayOf=k=>addDays(k,-((parseKey(k).getDay()+6)%7));
+const KINDS={creme:['🧴','Creme/Salbe'],med:['💊','Medikament'],uebung:['🏋️','Übungen/Physio'],ernaehrung:['🥗','Ernährung'],verband:['🩹','Pflaster/Verband'],temp:['🌡️','Wärme/Kälte'],arzt:['🩺','Behandlung beim Arzt'],sonst:['✨','Sonstiges']};
+const RESULTS={yes:['✅','Hat geholfen'],part:['🟡','Teilweise geholfen'],no:['❌','Nicht geholfen']};
+const kindOf=t=>KINDS[t.kind]||KINDS.sonst;
+const STRESS=['','entspannt','eher ruhig','mittel','gestresst','sehr gestresst'];
+const stressColor=s=>sevColor(1+(s-1)*9/4);
+const SPORTS=['Laufen','Krafttraining','Radfahren','Schwimmen','Spazieren','Yoga','Ballsport'];
+const INTENS={1:'leicht',2:'mittel',3:'intensiv'};
+const FOODTAGS=['fettig','zuckerreich','scharf','Milchprodukte','Gluten','Fast Food','Alkohol','Koffein','spät gegessen','sehr viel gegessen'];
+const EVENTS=['Feiern/Party','Ausgehen','Freunde getroffen','Familie','Date','Reise','Prüfung/Abgabe','lange gearbeitet','viel Bildschirm','allein/zurückgezogen'];
+const fmtNum=n=>String(n).replace('.',',');
+
+/* ---------- Fotos (IndexedDB) ---------- */
+const IDB={_db:null,
+  open(){if(this._db)return Promise.resolve(this._db);return new Promise((res,rej)=>{let r;try{r=indexedDB.open('gesundheitstagebuch-fotos',1);}catch(e){rej(e);return;}r.onupgradeneeded=()=>{r.result.createObjectStore('photos');};r.onsuccess=()=>{this._db=r.result;res(r.result);};r.onerror=()=>rej(r.error);});},
+  tx(mode,fn){return this.open().then(d=>new Promise((res,rej)=>{const t=d.transaction('photos',mode);const req=fn(t.objectStore('photos'));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));},
+  put(id,b){return this.tx('readwrite',s=>s.put(b,id));},
+  get(id){return this.tx('readonly',s=>s.get(id));},
+  del(id){return this.tx('readwrite',s=>s.delete(id));},
+  clear(){return this.tx('readwrite',s=>s.clear());}
+};
+const urlCache=new Map();
+async function photoURL(id){if(urlCache.has(id))return urlCache.get(id);const b=await IDB.get(id);if(!b)return null;const u=URL.createObjectURL(b);urlCache.set(id,u);return u;}
+function dropURL(id){const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id);}}
+function hydrate(){document.querySelectorAll('img[data-photo]').forEach(img=>{if(img.dataset.done)return;img.dataset.done='1';photoURL(img.dataset.photo).then(u=>{if(u)img.src=u;else img.alt='Foto fehlt';}).catch(()=>{img.alt='Foto nicht verfügbar';});});}
+function compress(file,max=1600,q=.82){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',q);};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));};img.src=u;});}
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
+function dataURLToBlob(u){const i=u.indexOf(',');const mime=(u.slice(0,i).match(/data:([^;]+)/)||[])[1]||'image/jpeg';const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:mime});}
+
+/* ---------- Daten ---------- */
+function empty(){return{version:2,symptomTypes:[],entries:[],illnesses:[],therapies:[],days:{},settings:{lastBackup:null,pin:null}};}
+function normalize(d){
+  if(!d||typeof d!=='object')return empty();
+  return{version:2,
+    symptomTypes:Array.isArray(d.symptomTypes)?d.symptomTypes.filter(t=>t&&t.id&&t.name):[],
+    entries:Array.isArray(d.entries)?d.entries.filter(x=>x&&x.id&&x.typeId&&x.ts):[],
+    illnesses:Array.isArray(d.illnesses)?d.illnesses.filter(x=>x&&x.id&&x.start).map(x=>Object.assign({days:{}},x)):[],
+    therapies:Array.isArray(d.therapies)?d.therapies.filter(x=>x&&x.id&&x.name&&x.start).map(x=>Object.assign({kind:'sonst',target:null,site:'',dose:'',plan:{times:1,per:'day'},end:null,note:'',apps:[],ratings:{},photos:[],outcome:null},x)):[],
+    days:(d.days&&typeof d.days==='object'&&!Array.isArray(d.days))?Object.fromEntries(Object.entries(d.days).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,Object.assign({stress:null,sleep:null,sport:[],meals:[],events:[],note:''},v)])):{},
+    settings:Object.assign({lastBackup:null,pin:null},d.settings||{})};
+}
+function load(){try{const s=localStorage.getItem(KEY);if(s)return normalize(JSON.parse(s));}catch(e){}return empty();}
+let db=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(e){toast('⚠️ Speichern fehlgeschlagen');return false;}}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+
+const typeById=id=>db.symptomTypes.find(t=>t.id===id);
+const typeName=id=>(typeById(id)||{name:'?'}).name;
+const illById=id=>db.illnesses.find(i=>i.id===id);
+const therById=id=>db.therapies.find(t=>t.id===id);
+const byTsDesc=(a,b)=>b.ts.localeCompare(a.ts);
+const entriesOf=id=>db.entries.filter(e=>e.typeId===id).sort(byTsDesc);
+const entriesOnDay=k=>db.entries.filter(e=>e.ts.slice(0,10)===k).sort((a,b)=>a.ts.localeCompare(b.ts));
+const illActiveOn=(i,k)=>i.start<=k&&(!i.end||k<=i.end);
+const illnessesOn=k=>db.illnesses.filter(i=>illActiveOn(i,k));
+const therActive=(t,k)=>t.start<=k&&(!t.end||k<=t.end);
+const appsOn=(t,k)=>t.apps.filter(a=>a.ts.slice(0,10)===k);
+const planText=t=>t.plan.per==='need'?'nach Bedarf':t.plan.times+'× '+(t.plan.per==='day'?'täglich':'pro Woche');
+function targetName(t){if(!t.target)return'';if(t.target.type==='s'){const x=typeById(t.target.id);return x?x.name:'';}const i=illById(t.target.id);return i?i.name:'';}
+function getOrCreateType(name){
+  name=name.trim().replace(/\s+/g,' ');
+  const f=db.symptomTypes.find(t=>t.name.toLowerCase()===name.toLowerCase());
+  if(f)return f;const t={id:uid(),name};db.symptomTypes.push(t);return t;
+}
+
+/* ---------- Zustand & UI-Helfer ---------- */
+const st={tab:'home',id:null,month:null,selDay:todayKey(),chartMode:'week',draft:null,draftNew:'',tkind:'creme',tres:null,cmp:null,cmpT:null,askFn:null};
+let locked=!!db.settings.pin,hiddenAt=0;
+const canPin=!!(window.crypto&&crypto.subtle);
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
+function openSheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.remove('hidden');hydrate();}
+function refreshSheet(html){const p=$('#sheet .panel'),sc=p?p.scrollTop:0;openSheet(html);const q=$('#sheet .panel');if(q){q.classList.add('still');q.scrollTop=sc;}}
+function closeSheet(){const s=$('#sheet');s.classList.add('hidden');s.innerHTML='';}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet();});
+const sheetHead=title=>'<div class="sheethead"><h2>'+title+'</h2><button class="icon" onclick="app.close()" aria-label="Schließen">✕</button></div>';
+function ask(text,okLabel,fn,danger){st.askFn=fn;openSheet('<div class="panel"><p style="margin:6px 0 0">'+esc(text)+'</p><div class="actions"><button class="btn '+(danger?'dangerfill':'primary')+'" onclick="app.askOk()">'+esc(okLabel)+'</button><button class="btn" onclick="app.close()">Abbrechen</button></div></div>');}
+
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
+  if(locked){$('#main').innerHTML='';$('#fab').style.display='none';return;}
+  let h;
+  if(st.tab==='home')h=viewHome();
+  else if(st.tab==='symptoms')h=st.id?viewSymptom(st.id):viewSymptomList();
+  else if(st.tab==='ill')h=st.id?viewIllness(st.id):viewIllList();
+  else if(st.tab==='ther')h=st.id?viewTherapy(st.id):viewTherList();
+  else h=viewData();
+  $('#main').innerHTML=h;
+  $('#fab').style.display=(st.tab==='home'||st.tab==='symptoms')?'':'none';
+  hydrate();
+}
+
+/* ---------- Bausteine ---------- */
+function calendar(m,cellFn){
+  const y=+m.slice(0,4),mo=+m.slice(5,7);
+  const off=(new Date(y,mo-1,1).getDay()+6)%7,days=new Date(y,mo,0).getDate();
+  let h='<div class="calnav"><button class="icon" onclick="app.mon(-1)" aria-label="Vormonat">‹</button><b>'+MONTHS[mo-1]+' '+y+'</b><button class="icon" onclick="app.mon(1)" aria-label="Nächster Monat">›</button></div><div class="cal">'+WD.map(w=>'<div class="wd">'+w+'</div>').join('');
+  for(let i=0;i<off;i++)h+='<div class="d out"></div>';
+  for(let d=1;d<=days;d++)h+=cellFn(y+'-'+pad2(mo)+'-'+pad2(d),d);
+  return h+'</div>';
+}
+function sevButtons(val,fnPrefix){
+  let h='<div class="sevrow">';
+  for(let n=1;n<=10;n++)h+='<button class="'+(val===n?'on':'')+'" style="background:'+sevColor(n)+'" onclick="'+fnPrefix+n+')" aria-label="Stärke '+n+'">'+n+'</button>';
+  return h+'</div>';
+}
+function entryRow(e,showDate){
+  const ill=e.illnessId&&illById(e.illnessId);
+  return '<button class="entry" onclick="app.editEntry(\''+e.id+'\')"><span class="sev" style="background:'+sevColor(e.severity)+'">'+e.severity+'</span><span class="grow"><b>'+esc(typeName(e.typeId))+'</b>'
+    +(e.suspect?'<span class="flag">⚑ '+esc(e.suspectText||'Verdacht')+'</span>':'')
+    +'<br><span class="muted small">'+(showDate?fmtDay(e.ts.slice(0,10))+', ':'')+e.ts.slice(11,16)+' Uhr'+(ill?' · 🤒 '+esc(ill.name):'')+'</span>'
+    +(e.note?'<span class="note">'+esc(e.note)+'</span>':'')+'</span></button>';
+}
+function backupBanner(){
+  if(!db.entries.length&&!db.illnesses.length&&!db.therapies.length)return'';
+  const lb=db.settings.lastBackup;
+  const age=lb?diffDays(lb.slice(0,10),todayKey()):Infinity;
+  if(age<7)return'';
+  return '<div class="card warn row"><span class="small">💾 '+(lb?'Letztes Backup vor '+age+' Tagen.':'Noch kein Backup gemacht.')+' Deine Daten liegen nur auf diesem Gerät.</span><button class="btn small primary" onclick="app.exportData()">Sichern</button></div>';
+}
+function lineChart(start,end,map,gid,emptyText){
+  if(end<start)return '<p class="muted small">'+emptyText+'</p>';
+  const n=diffDays(start,end)+1;
+  const pts=Object.keys(map).filter(k=>k>=start&&k<=end).sort().map(k=>[k,map[k]]);
+  if(!pts.length)return '<p class="muted small">'+emptyText+'</p>';
+  const W=340,H=160,pl=22,pr=10,pt=10,pb=22,iw=W-pl-pr,ih=H-pt-pb;
+  const xOf=k=>pl+(n===1?iw/2:diffDays(start,k)/(n-1)*iw),yOf=v=>pt+ih-((v-1)/9)*ih;
+  let g='<svg viewBox="0 0 '+W+' '+H+'" class="chart" role="img" aria-label="Verlauf der Stärke"><defs><linearGradient id="'+gid+'" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="'+sevColor(1)+'" stop-opacity=".25"/><stop offset=".5" stop-color="'+sevColor(5.5)+'" stop-opacity=".25"/><stop offset="1" stop-color="'+sevColor(10)+'" stop-opacity=".3"/></linearGradient></defs>';
+  g+='<rect x="'+pl+'" y="'+pt+'" width="'+iw+'" height="'+ih+'" rx="6" fill="url(#'+gid+')"/>';
+  [1,5,10].forEach(v=>{g+='<text x="'+(pl-5)+'" y="'+(yOf(v)+3)+'" class="ax" text-anchor="end">'+v+'</text>';});
+  g+='<text x="'+pl+'" y="'+(H-5)+'" class="ax">'+fmtDay(start)+'</text><text x="'+(W-pr)+'" y="'+(H-5)+'" class="ax" text-anchor="end">'+(end===todayKey()?'heute':fmtDay(end))+'</text>';
+  if(pts.length>1)g+='<path class="line" d="'+pts.map((p,j)=>(j?'L':'M')+xOf(p[0]).toFixed(1)+' '+yOf(p[1]).toFixed(1)).join(' ')+'"/>';
+  pts.forEach(p=>{g+='<circle cx="'+xOf(p[0]).toFixed(1)+'" cy="'+yOf(p[1]).toFixed(1)+'" r="5" fill="'+sevColor(p[1])+'" class="pt"/>';});
+  return g+'</svg>';
+}
+
+/* ---------- Tagebuch ---------- */
+function viewHome(){
+  if(!st.month)st.month=monthKey(st.selDay);
+  const t=todayKey();
+  let h='<h1>Tagebuch</h1>'+backupBanner();
+  if(!db.entries.length&&!db.illnesses.length&&!db.therapies.length){
+    h+='<div class="card"><b>Willkommen 👋</b><p class="small muted">Tippe unten rechts auf <b>+</b>, um dein erstes Symptom einzutragen. Infekte erfasst du unter „Krankheiten“, Cremes, Medikamente oder Übungen unter „Therapien“.</p><p class="small muted">Tipp: In Safari über Teilen → „Zum Home-Bildschirm“ wird daraus eine App.</p></div>';
+  }
+  db.illnesses.filter(i=>illActiveOn(i,t)).forEach(i=>{
+    h+='<div class="card"><div class="row"><div class="grow"><b>🤒 '+esc(i.name)+'</b><div class="muted small">Tag '+(diffDays(i.start,t)+1)+' · Wie stark heute?</div></div><button class="link" onclick="app.openIll(\''+i.id+'\')">Details</button></div>'+sevButtons(i.days[t],'app.rateIll(\''+i.id+'\',\''+t+'\',')+'</div>';
+  });
+  const ths=db.therapies.filter(x=>therActive(x,t));
+  if(ths.length)h+='<div class="card"><b>Therapien heute</b>'+ths.map(x=>{const p=progress(x),due=ratingDue(x);
+    return '<div class="trow"><div class="grow" role="button" tabindex="0" onclick="app.openTher(\''+x.id+'\')"><span>'+kindOf(x)[0]+' '+esc(x.name)+'</span><br><span class="muted small">'+p.text+'</span>'+(due?'<span class="flag" role="button" onclick="event.stopPropagation();app.rateTherSheet(\''+x.id+'\')">Zustand bewerten</span>':'')+'</div>'
+      +(p.done?'<button class="btn small" onclick="app.openTher(\''+x.id+'\')">✓ Erledigt</button>':'<button class="btn small primary" onclick="app.applyNow(\''+x.id+'\')">✓ Anwenden</button>')+'</div>';}).join('')+'</div>';
+  h+='<div class="card">'+calendar(st.month,(k,d)=>{
+    const es=entriesOnDay(k);const mx=es.reduce((m,e)=>Math.max(m,e.severity),0);
+    let ia=false,im=0;illnessesOn(k).forEach(i=>{ia=true;if(i.days[k])im=Math.max(im,i.days[k]);});
+    const cls='d'+(k===t?' today':'')+(k===st.selDay?' sel':'')+(k>t?' future':'');
+    return '<button class="'+cls+'" onclick="app.selDay(\''+k+'\')" aria-label="'+fmtDay(k)+'"><span>'+d+'</span><span class="dot" style="background:'+(mx?sevColor(mx):'transparent')+'"></span><span class="ibar" style="background:'+(ia?(im?sevColor(im):'var(--muted)'):'transparent')+'"></span></button>';
+  })+'<div class="legend"><span><i class="dot" style="background:'+sevColor(6)+'"></i>Symptom (stärkstes)</span><span><i class="ibar" style="width:16px;background:var(--muted)"></i>Krankheit</span><span><span class="scale"></span> leicht → stark</span></div></div>';
+  const es=entriesOnDay(st.selDay);
+  h+='<h3>'+(st.selDay===t?'Heute':fmtDay(st.selDay))+'</h3>';
+  const ills=illnessesOn(st.selDay);
+  if(ills.length)h+='<div>'+ills.map(i=>'<span class="illchip">🤒 '+esc(i.name)+(i.days[st.selDay]?' · '+i.days[st.selDay]:'')+'</span>').join('')+'</div>';
+  h+=daySummary(st.selDay);
+  h+=es.length?es.map(e=>entryRow(e,false)).join(''):'<p class="muted small">Keine Symptome an diesem Tag.</p>';
+  return h;
+}
+
+/* ---------- Symptome ---------- */
+function stats(id){
+  const es=entriesOf(id),t=todayKey(),a=addDays(t,-29),b=addDays(t,-59);
+  const L=[],P=[];es.forEach(e=>{const k=e.ts.slice(0,10);if(k>=a)L.push(e);else if(k>=b)P.push(e);});
+  const avg=l=>l.length?l.reduce((s,e)=>s+e.severity,0)/l.length:0;
+  return{es,L,P,avgAll:avg(es),avgL:avg(L),avgP:avg(P)};
+}
+function trend(s){
+  const L=s.L.length,P=s.P.length;let r;
+  if(!L&&!P)r={icon:'–',cls:'flat',text:'In den letzten 60 Tagen nicht aufgetreten.'};
+  else if(!P)r={icon:'↑',cls:'up',text:L+'× in den letzten 30 Tagen, in den 30 Tagen davor gar nicht.'};
+  else if(!L)r={icon:'↓',cls:'down',text:'In den letzten 30 Tagen nicht aufgetreten (davor '+P+'×).'};
+  else{const ch=Math.round((L-P)/P*100);
+    if(Math.abs(ch)<15)r={icon:'→',cls:'flat',text:'Etwa gleich häufig: '+L+'× in den letzten 30 Tagen (davor '+P+'×).'};
+    else if(ch>0)r={icon:'↑',cls:'up',text:ch+' % häufiger: '+L+'× in den letzten 30 Tagen (davor '+P+'×).'};
+    else r={icon:'↓',cls:'down',text:(-ch)+' % seltener: '+L+'× in den letzten 30 Tagen (davor '+P+'×).'};
+    const sd=s.avgL-s.avgP;
+    if(Math.abs(sd)>=1)r.text+=' Im Schnitt '+(sd>0?'stärker':'schwächer')+' (Ø '+s.avgL.toFixed(1)+' statt '+s.avgP.toFixed(1)+').';
+  }
+  return r;
+}
+function viewSymptomList(){
+  const rows=db.symptomTypes.map(t=>({t,s:stats(t.id)})).filter(r=>r.s.es.length).sort((a,b)=>b.s.es[0].ts.localeCompare(a.s.es[0].ts));
+  let h='<h1>Symptome</h1>';
+  if(!rows.length)return h+'<p class="muted">Noch keine Symptome eingetragen. Tippe auf +.</p>';
+  h+='<p class="muted small">Alle Symptome, die je aufgetreten sind. Antippen für Kalender und Verlauf.</p>';
+  return h+rows.map(({t,s})=>{
+    const tr=trend(s),sus=s.es.filter(e=>e.suspect).length;
+    return '<button class="entry" onclick="app.openSym(\''+t.id+'\')"><span class="sev" style="background:'+sevColor(Math.round(s.avgAll))+'">'+s.es.length+'×</span><span class="grow"><b>'+esc(t.name)+'</b>'+(sus?'<span class="flag">⚑ '+sus+'</span>':'')+'<br><span class="muted small">Zuletzt '+fmtDay(s.es[0].ts.slice(0,10))+' · Ø '+s.avgAll.toFixed(1)+'</span></span><span class="tr '+tr.cls+'">'+tr.icon+'</span></button>';
+  }).join('');
+}
+function buckets(es,mode){
+  const t=todayKey(),out=[];
+  if(mode==='week'){
+    const start=mondayOf(t);
+    for(let i=11;i>=0;i--){const s=addDays(start,-7*i),d=parseKey(s);out.push({from:s,to:addDays(s,6),label:d.getDate()+'.'+(d.getMonth()+1)+'.'});}
+  }else{
+    const m=monthKey(t);
+    for(let i=11;i>=0;i--){const mm=shiftMonth(m,-i);out.push({from:mm+'-01',to:mm+'-31',label:MONTHS[+mm.slice(5)-1].slice(0,3)});}
+  }
+  out.forEach(b=>{const l=es.filter(e=>{const k=e.ts.slice(0,10);return k>=b.from&&k<=b.to;});b.count=l.length;b.avg=l.length?l.reduce((s,e)=>s+e.severity,0)/l.length:null;});
+  return out;
+}
+function symptomChart(es,mode){
+  const bs=buckets(es,mode),W=340,H=180,pl=22,pr=22,pt=10,pb=24,iw=W-pl-pr,ih=H-pt-pb;
+  const maxC=Math.max(1,...bs.map(b=>b.count)),bw=iw/bs.length;
+  let g='<svg viewBox="0 0 '+W+' '+H+'" class="chart" role="img" aria-label="Verlauf">';
+  [1,5,10].forEach(v=>{const y=pt+ih-(v/10)*ih;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" class="grid"/><text x="'+(W-pr+4)+'" y="'+(y+3)+'" class="ax">'+v+'</text>';});
+  g+='<text x="'+(pl-4)+'" y="'+(pt+8)+'" class="ax" text-anchor="end">'+maxC+'×</text><text x="'+(pl-4)+'" y="'+(pt+ih)+'" class="ax" text-anchor="end">0</text>';
+  bs.forEach((b,i)=>{const h=b.count/maxC*ih;g+='<rect x="'+(pl+i*bw+bw*.18).toFixed(1)+'" y="'+(pt+ih-h).toFixed(1)+'" width="'+(bw*.64).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" class="bar"/>';
+    if((bs.length-1-i)%2===0)g+='<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-6)+'" class="ax" text-anchor="middle">'+b.label+'</text>';});
+  let p='',pen=false;
+  bs.forEach((b,i)=>{if(b.avg==null){pen=false;return;}const x=pl+i*bw+bw/2,y=pt+ih-(b.avg/10)*ih;p+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';pen=true;});
+  if(p)g+='<path d="'+p+'" class="line"/>';
+  bs.forEach((b,i)=>{if(b.avg==null)return;g+='<circle cx="'+(pl+i*bw+bw/2).toFixed(1)+'" cy="'+(pt+ih-(b.avg/10)*ih).toFixed(1)+'" r="5" fill="'+sevColor(Math.round(b.avg))+'" class="pt"/>';});
+  return g+'</svg>';
+}
+function viewSymptom(id){
+  const t=typeById(id);if(!t){st.id=null;return viewSymptomList();}
+  if(!st.month)st.month=monthKey(todayKey());
+  const s=stats(id),tr=trend(s),byDay={};
+  s.es.forEach(e=>{const k=e.ts.slice(0,10);byDay[k]=Math.max(byDay[k]||0,e.severity);});
+  let h='<button class="back" onclick="app.back()">‹ Symptome</button><div class="row"><h1>'+esc(t.name)+'</h1><button class="link" onclick="app.renameType(\''+id+'\')">Umbenennen</button></div>';
+  h+='<div class="card trend '+tr.cls+'"><span class="ticon">'+tr.icon+'</span><span class="small">'+esc(tr.text)+'</span></div>';
+  h+='<div class="stats"><div><b>'+s.es.length+'</b><span>Einträge</span></div><div><b>'+(s.es.length?s.avgAll.toFixed(1):'–')+'</b><span>Ø Stärke</span></div><div><b>'+Object.keys(byDay).length+'</b><span>Tage</span></div></div>';
+  h+='<div class="card">'+calendar(st.month,(k,d)=>{const v=byDay[k];return '<div class="d heat'+(k===todayKey()?' today':'')+'" style="'+(v?'background:'+sevColor(v)+';color:#fff':'')+'">'+d+'</div>';})+'<div class="legend"><span>Farbe = stärkster Eintrag am Tag</span><span><span class="scale"></span></span></div></div>';
+  h+='<div class="card"><div class="row"><b>Verlauf</b><div class="seg"><button class="'+(st.chartMode==='week'?'on':'')+'" onclick="app.chart(\'week\')">Wochen</button><button class="'+(st.chartMode==='month'?'on':'')+'" onclick="app.chart(\'month\')">Monate</button></div></div>'+symptomChart(s.es,st.chartMode)+'<div class="muted small">Balken = Anzahl (links) · Punkte = Ø Stärke (rechts)</div></div>';
+  const sus=s.es.filter(e=>e.suspect);
+  if(sus.length){
+    const agg={};sus.forEach(e=>{const k=(e.suspectText||'ohne Angabe').trim();const key=k.toLowerCase();agg[key]=agg[key]||{name:k,n:0};agg[key].n++;});
+    h+='<div class="card"><b>⚑ Verdachte</b><p class="muted small">Was du bei diesem Symptom als Auslöser vermutet hast:</p>'+Object.values(agg).sort((a,b)=>b.n-a.n).map(a=>'<span class="chip sm">'+esc(a.name)+' ×'+a.n+'</span>').join('')+'</div>';
+  }
+  const ths=db.therapies.filter(x=>x.target&&x.target.type==='s'&&x.target.id===id);
+  if(ths.length)h+='<div class="card"><b>Therapien dagegen</b>'+ths.map(x=>'<div><button class="link" onclick="app.openTher(\''+x.id+'\')">'+kindOf(x)[0]+' '+esc(x.name)+'</button></div>').join('')+'</div>';
+  h+='<h3>Alle Einträge</h3>'+s.es.map(e=>entryRow(e,true)).join('');
+  return h;
+}
+
+/* ---------- Eintrag-Formular ---------- */
+function chipsHtml(){
+  const counts={};db.entries.forEach(e=>counts[e.typeId]=(counts[e.typeId]||0)+1);
+  const types=[...db.symptomTypes].filter(t=>counts[t.id]||t.id===st.draft.typeId).sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
+  if(!types.length)return'<p class="muted small" style="margin:0 0 6px">Noch keine Symptome – gib unten ein neues ein.</p>';
+  return types.map(t=>'<button class="chip'+(st.draft.typeId===t.id&&!st.draftNew.trim()?' on':'')+'" onclick="app.pickType(\''+t.id+'\')">'+esc(t.name)+'</button>').join('');
+}
+function suspectChips(){
+  const seen={};db.entries.forEach(e=>{if(e.suspect&&e.suspectText){const k=e.suspectText.trim();seen[k.toLowerCase()]=k;}});
+  const v=Object.values(seen);if(!v.length)return'';
+  return '<div style="margin-top:8px">'+v.slice(0,12).map(x=>'<button class="chip sm" onclick="app.setSuspect(this.textContent)">'+esc(x)+'</button>').join('')+'</div>';
+}
+function entrySheet(isEdit){
+  const d=st.draft,ills=illnessesOn(d.ts.slice(0,10));
+  return '<div class="panel">'+sheetHead(isEdit?'Eintrag bearbeiten':'Symptom eintragen')
+  +'<label>Symptom</label><div id="chips">'+chipsHtml()+'</div>'
+  +'<input id="newType" placeholder="Neues Symptom …" autocomplete="off" value="'+esc(st.draftNew)+'" oninput="app.newType(this.value)">'
+  +'<label for="sevIn">Stärke: <b id="sevVal" style="color:'+sevColor(d.severity)+'">'+d.severity+'</b> <span class="muted small">(1 = kaum spürbar · 10 = extrem)</span></label>'
+  +'<input id="sevIn" type="range" min="1" max="10" step="1" value="'+d.severity+'" oninput="app.sev(this.value)">'
+  +'<label for="tsIn">Zeitpunkt</label><input id="tsIn" type="datetime-local" value="'+d.ts+'" onchange="app.setTs(this.value)">'
+  +'<label for="noteIn">Beschreibung</label><textarea id="noteIn" rows="3" placeholder="Wie fühlt es sich an? Wo genau? Wie lange?" oninput="app.df(\'note\',this.value)">'+esc(d.note)+'</textarea>'
+  +(ills.length?'<label for="illIn">Gehört zu Krankheit</label><select id="illIn" onchange="app.df(\'illnessId\',this.value||null)"><option value="">– keine –</option>'+ills.map(i=>'<option value="'+i.id+'"'+(d.illnessId===i.id?' selected':'')+'>'+esc(i.name)+'</option>').join('')+'</select>':'')
+  +'<label class="check"><input type="checkbox" id="suspIn"'+(d.suspect?' checked':'')+' onchange="app.toggleSuspect(this.checked)"> ⚑ Verdacht markieren</label>'
+  +'<div id="susp" class="'+(d.suspect?'':'hidden')+'"><input id="suspText" placeholder="Ich vermute, das kam von … (z. B. Milch, Stress)" value="'+esc(d.suspectText)+'" oninput="app.df(\'suspectText\',this.value)">'+suspectChips()+'</div>'
+  +'<div class="actions"><button class="btn primary" onclick="app.saveEntry()">Speichern</button>'+(isEdit?'<button class="btn danger" onclick="app.delEntry()">Löschen</button>':'')+'</div></div>';
+}
+function openEntry(id,preset){
+  const e=id?db.entries.find(x=>x.id===id):null;
+  st.draft=e?Object.assign({},e):Object.assign({id:null,typeId:null,ts:todayKey()+'T'+nowTime(),severity:5,note:'',illnessId:null,suspect:false,suspectText:''},preset||{});
+  st.draftNew='';
+  openSheet(entrySheet(!!e));
+}
+
+/* ---------- Krankheiten ---------- */
+function strip(i,interactive){
+  const end=i.end||todayKey(),n=Math.min(diffDays(i.start,end)+1,366);let h='<div class="strip">';
+  for(let k=0;k<n;k++){const dk=addDays(i.start,k),v=i.days[dk];
+    h+=interactive?'<button class="sc'+(v?'':' empty')+'" style="'+(v?'background:'+sevColor(v):'')+'" onclick="app.rateSheet(\''+i.id+'\',\''+dk+'\')" aria-label="'+fmtDay(dk)+'"><small>'+parseKey(dk).getDate()+'</small></button>'
+      :'<span class="sc'+(v?'':' empty')+'" style="'+(v?'background:'+sevColor(v):'')+'"></span>';}
+  return h+'</div>';
+}
+function viewIllList(){
+  const list=[...db.illnesses].sort((a,b)=>((a.end?1:0)-(b.end?1:0))||b.start.localeCompare(a.start));
+  let h='<div class="row"><h1>Krankheiten</h1><button class="btn small primary" onclick="app.illForm()">+ Neu</button></div>';
+  if(!list.length)return h+'<p class="muted">Noch keine Krankheiten eingetragen. Hier erfasst du z. B. Infekte oder Erkältungen als Zeitraum und bewertest jeden Tag, wie stark es ist.</p>';
+  return h+list.map(i=>{const n=diffDays(i.start,i.end||todayKey())+1;
+    return '<button class="ill" onclick="app.openIll(\''+i.id+'\')"><div class="row"><b>'+esc(i.name)+'</b><span class="muted small">'+(i.end?'':'aktiv')+'</span></div>'+strip(i,false)+'<span class="muted small">'+(i.end?fmtDate(i.start)+' – '+fmtDate(i.end):'seit '+fmtDate(i.start))+' · '+n+' Tag'+(n>1?'e':'')+'</span></button>';}).join('');
+}
+function viewIllness(id){
+  const i=illById(id);if(!i){st.id=null;return viewIllList();}
+  const t=todayKey(),n=diffDays(i.start,i.end||t)+1;
+  let peak=null;Object.keys(i.days).forEach(k=>{if(illActiveOn(i,k)&&(!peak||i.days[k]>i.days[peak]))peak=k;});
+  const linked=db.entries.filter(e=>e.illnessId===id).sort(byTsDesc);
+  let h='<button class="back" onclick="app.back()">‹ Krankheiten</button><div class="row"><h1>'+esc(i.name)+'</h1><button class="link" onclick="app.illForm(\''+id+'\')">Bearbeiten</button></div>';
+  h+='<p class="muted small">'+(i.end?fmtDate(i.start)+' – '+fmtDate(i.end):'seit '+fmtDate(i.start)+' (aktiv)')+' · '+n+' Tag'+(n>1?'e':'')+(peak?' · Höhepunkt: '+i.days[peak]+' am '+fmtDay(peak):'')+'</p>';
+  if(!i.end&&i.start<=t)h+='<div class="card"><b>Wie stark heute?</b>'+sevButtons(i.days[t],'app.rateIll(\''+id+'\',\''+t+'\',')+'<button class="btn" style="margin-top:12px" onclick="app.endIll(\''+id+'\')">✓ Wieder gesund – heute beenden</button></div>';
+  h+='<div class="card"><b>Verlauf</b><div class="muted small">Tippe auf einen Tag, um ihn zu bewerten.</div>'+strip(i,true)+lineChart(i.start,i.end||t,i.days,'g'+i.id,'Noch keine Tage bewertet.')+'</div>';
+  if(i.note)h+='<div class="card"><b>Notizen</b><p class="pre small">'+esc(i.note)+'</p></div>';
+  if(linked.length)h+='<h3>Zugehörige Symptome</h3>'+linked.map(e=>entryRow(e,true)).join('');
+  return h;
+}
+function illFormHtml(i){
+  const names=[...new Set(db.illnesses.map(x=>x.name))];
+  return '<div class="panel">'+sheetHead(i.id?'Krankheit bearbeiten':'Krankheit eintragen')
+  +'<label for="illName">Was hast du?</label>'+(names.length?'<div>'+names.map(n=>'<button class="chip sm" onclick="document.getElementById(\'illName\').value=this.textContent">'+esc(n)+'</button>').join('')+'</div>':'')
+  +'<input id="illName" placeholder="z. B. Erkältung, Magen-Darm, Mandelentzündung" value="'+esc(i.name||'')+'">'
+  +'<label for="illStart">Beginn</label><input type="date" id="illStart" value="'+(i.start||todayKey())+'">'
+  +'<label class="check"><input type="checkbox" id="illOpen"'+(i.end?'':' checked')+' onchange="document.getElementById(\'illEndWrap\').classList.toggle(\'hidden\',this.checked)"> Noch krank</label>'
+  +'<div id="illEndWrap" class="'+(i.end?'':'hidden')+'"><label for="illEnd">Ende</label><input type="date" id="illEnd" value="'+(i.end||todayKey())+'"></div>'
+  +'<label for="illNote">Notizen</label><textarea id="illNote" rows="3" placeholder="Arztbesuch, Medikamente, Diagnose …">'+esc(i.note||'')+'</textarea>'
+  +'<div class="actions"><button class="btn primary" onclick="app.saveIll(\''+(i.id||'')+'\')">Speichern</button>'+(i.id?'<button class="btn danger" onclick="app.delIll(\''+i.id+'\')">Löschen</button>':'')+'</div></div>';
+}
+
+/* ---------- Therapien ---------- */
+function progress(t){const k=todayKey();
+  if(t.plan.per==='day'){const n=appsOn(t,k).length;return{n,done:n>=t.plan.times,text:n+'/'+t.plan.times+' heute'};}
+  if(t.plan.per==='week'){const m=mondayOf(k);const n=t.apps.filter(a=>{const d=a.ts.slice(0,10);return d>=m&&d<=k;}).length;return{n,done:n>=t.plan.times,text:n+'/'+t.plan.times+' diese Woche'};}
+  const n=appsOn(t,k).length;return{n,done:false,text:n?n+'× heute':'nach Bedarf'};}
+function adherence(t){
+  if(t.plan.per==='need')return null;
+  const today=todayKey();let end=t.end&&t.end<today?t.end:today;if(end<t.start)return null;
+  const c={};t.apps.forEach(a=>{const d=a.ts.slice(0,10);c[d]=(c[d]||0)+1;});
+  let from=addDays(end,-13);if(from<t.start)from=t.start;
+  if(t.plan.per==='day'&&end===today&&(c[end]||0)<t.plan.times&&from<end)end=addDays(end,-1);
+  const days=diffDays(from,end)+1;
+  if(t.plan.per==='day'){let ok=0;for(let i=0;i<days;i++)if((c[addDays(from,i)]||0)>=t.plan.times)ok++;return{pct:ok/days,text:ok+' von '+days+' Tagen nach Plan (letzte '+days+' Tage)'};}
+  let n=0;for(let i=0;i<days;i++)n+=c[addDays(from,i)]||0;
+  const exp=Math.max(1,Math.round(t.plan.times*days/7));return{pct:Math.min(1,n/exp),text:n+' von ca. '+exp+' geplanten Anwendungen (letzte '+days+' Tage)'};
+}
+const lastRating=t=>{const k=Object.keys(t.ratings).sort();return k.length?k[k.length-1]:null;};
+function ratingDue(t){const k=todayKey();if(!therActive(t,k))return false;const l=lastRating(t);return !l||diffDays(l,k)>=2;}
+function beforeAfter(t){
+  if(!t.target||t.target.type!=='s'||!typeById(t.target.id))return'';
+  const today=todayKey(),end=t.end&&t.end<today?t.end:today;if(end<t.start)return'';
+  const since=diffDays(t.start,end)+1,nm=esc(typeName(t.target.id));
+  if(since<7)return '<p class="muted small">Ab dem 7. Tag siehst du hier, wie oft „'+nm+'“ vorher und seitdem aufgetreten ist.</p>';
+  const es=entriesOf(t.target.id),b0=addDays(t.start,-30);
+  const bef=es.filter(e=>{const k=e.ts.slice(0,10);return k>=b0&&k<t.start;}),aft=es.filter(e=>{const k=e.ts.slice(0,10);return k>=t.start&&k<=end;});
+  const avg=l=>l.length?(l.reduce((s,e)=>s+e.severity,0)/l.length).toFixed(1).replace('.',','):'–';
+  const rate=String(Math.round(aft.length/since*300)/10).replace('.',',');
+  return '<div class="ba"><div><span class="muted small">30 Tage vor Beginn</span><b>'+bef.length+'×</b><span class="muted small">Ø Stärke '+avg(bef)+'</span></div><div><span class="muted small">Seitdem, pro 30 Tage</span><b>'+rate+'×</b><span class="muted small">Ø Stärke '+avg(aft)+'</span></div></div><p class="muted small">Zählt deine Einträge für „'+nm+'“.</p>';
+}
+function therCard(t){
+  const k=kindOf(t),t0=todayKey(),act=therActive(t,t0),adh=adherence(t),tn=targetName(t);
+  const rs=Object.keys(t.ratings).sort().slice(-21);
+  const right=act?'<button class="btn small primary" onclick="event.stopPropagation();app.applyNow(\''+t.id+'\')">✓ '+progress(t).text+'</button>'
+    :(t.outcome&&RESULTS[t.outcome.result]?'<span class="small">'+RESULTS[t.outcome.result][0]+' '+RESULTS[t.outcome.result][1]+'</span>':(t.start>t0?'<span class="muted small">startet '+shortDate(t.start)+'</span>':''));
+  return '<div class="ill" role="button" tabindex="0" onclick="app.openTher(\''+t.id+'\')"><div class="row"><b class="grow">'+k[0]+' '+esc(t.name)+'</b>'+right+'</div>'
+    +'<div class="muted small">'+(tn?'gegen '+esc(tn):k[1])+' · '+planText(t)+'</div>'
+    +(rs.length?'<div class="strip">'+rs.map(r=>'<span class="sc" style="background:'+sevColor(t.ratings[r])+'"></span>').join('')+'</div>':'')
+    +'<div class="muted small">'+(t.end?fmtDate(t.start)+' – '+fmtDate(t.end):'seit '+fmtDate(t.start))+(adh?' · Einhaltung '+Math.round(adh.pct*100)+' %':'')+'</div></div>';
+}
+function viewTherList(){
+  const t0=todayKey();
+  const act=db.therapies.filter(t=>!t.end||t.end>=t0).sort((a,b)=>b.start.localeCompare(a.start));
+  const done=db.therapies.filter(t=>t.end&&t.end<t0).sort((a,b)=>b.end.localeCompare(a.end));
+  let h='<div class="row"><h1>Therapien</h1><button class="btn small primary" onclick="app.therForm()">+ Neu</button></div>';
+  if(!db.therapies.length)return h+'<p class="muted">Noch keine Therapien. Hier trackst du z. B. eine Creme, Medikamente oder Übungen: wie oft du sie anwendest, wie sich die Beschwerden entwickeln und mit Fotos, wie es aussieht.</p>';
+  if(act.length)h+=act.map(therCard).join('');
+  if(done.length)h+='<h3>Abgeschlossen</h3>'+done.map(therCard).join('');
+  return h;
+}
+function viewTherapy(id){
+  const t=therById(id);if(!t){st.id=null;return viewTherList();}
+  if(!st.month)st.month=monthKey(todayKey());
+  const k=kindOf(t),today=todayKey(),act=therActive(t,today),tn=targetName(t);
+  let h='<button class="back" onclick="app.back()">‹ Therapien</button><div class="row"><h1>'+k[0]+' '+esc(t.name)+'</h1><button class="link" onclick="app.therForm(\''+id+'\')">Bearbeiten</button></div>';
+  h+='<p class="muted small">'+[k[1],tn?'gegen '+esc(tn):'',t.site?esc(t.site):'',planText(t),t.dose?esc(t.dose):''].filter(Boolean).join(' · ')+'<br>'+(t.end?fmtDate(t.start)+' – '+fmtDate(t.end):(t.start>today?'startet am '+fmtDate(t.start):'seit '+fmtDate(t.start)))+'</p>';
+  if(act){
+    const p=progress(t),l=lastRating(t),ago=l?diffDays(l,today):null;
+    h+='<div class="card"><div class="row"><b>Anwendung</b><span class="small"><b>'+p.text+'</b></span></div><div class="actions"><button class="btn primary" onclick="app.applyNow(\''+id+'\')">✓ Jetzt angewendet</button><button class="btn" onclick="app.appSheet(\''+id+'\')">Anderer Zeitpunkt</button></div></div>';
+    h+='<div class="card"><b>Wie stark sind die Beschwerden heute?</b><div class="muted small">1 = kaum · 10 = extrem · etwa 3× pro Woche bewerten · '+(l?'zuletzt '+(ago===0?'heute':'vor '+ago+' Tag'+(ago>1?'en':'')):'am besten direkt zu Beginn')+'</div>'+sevButtons(t.ratings[today],'app.rateTher(\''+id+'\',\''+today+'\',')+'<button class="link" onclick="app.rateTherSheet(\''+id+'\')">Anderen Tag bewerten</button></div>';
+  }
+  const end=t.end&&t.end<today?t.end:today;
+  h+='<div class="card"><b>Verlauf der Beschwerden</b>'+lineChart(t.start,end,t.ratings,'t'+t.id,'Noch keine Bewertungen.')+beforeAfter(t)+'</div>';
+  const adh=adherence(t),c={};t.apps.forEach(a=>{const d=a.ts.slice(0,10);c[d]=(c[d]||0)+1;});
+  const per=t.plan.per==='day'?t.plan.times:1;
+  h+='<div class="card"><div class="row"><b>Einhaltung</b>'+(adh?'<b>'+Math.round(adh.pct*100)+' %</b>':'')+'</div>'+(adh?'<div class="muted small">'+adh.text+'</div>':'<div class="muted small">Bei „nach Bedarf“ gibt es keinen Plan – der Kalender zeigt, wann du sie angewendet hast.</div>')
+    +'<div style="margin-top:10px">'+calendar(st.month,(dk,d)=>{const n=c[dk]||0,inR=dk>=t.start&&dk<=(t.end||'9999-12-31');const op=n?Math.min(1,.35+.65*n/per):0;
+      return '<div class="d heat'+(dk===today?' today':'')+(inR?'':' future')+'" style="'+(n?'background:rgba(var(--appl),'+op.toFixed(2)+');color:#fff':'')+'">'+d+(n>1?'<span class="cnt">'+n+'×</span>':'')+'</div>';})+'</div></div>';
+  const ph=[...t.photos].sort((a,b)=>a.date.localeCompare(b.date));
+  h+='<div class="card"><div class="row"><b>📷 Fotos</b>'+(ph.length>1?'<button class="link" onclick="app.compare(\''+id+'\')">Vergleichen</button>':'')+'</div><div class="pgrid">'
+    +ph.map(p=>'<button onclick="app.photoSheet(\''+id+'\',\''+p.id+'\')"><img data-photo="'+p.id+'" alt="Foto vom '+fmtDate(p.date)+'"><span>'+shortDate(p.date)+'</span></button>').join('')
+    +'<label class="addph">＋<small>Foto</small><input type="file" accept="image/*" multiple class="hidden" onchange="app.addPhotos(\''+id+'\',this)"></label></div>'
+    +(ph.length<2?'<p class="muted small">Tipp: Immer bei gleichem Licht, aus gleichem Abstand und gleichem Winkel fotografieren. Dann lassen sich die Bilder gut vergleichen.</p>':'')+'</div>';
+  const apps=[...t.apps].sort(byTsDesc).slice(0,10);
+  if(apps.length)h+='<h3>Letzte Anwendungen</h3>'+apps.map(a=>'<button class="entry" onclick="app.appSheet(\''+id+'\',\''+a.id+'\')"><span class="sev" style="background:var(--accent-2)">✓</span><span class="grow"><b>'+fmtDay(a.ts.slice(0,10))+', '+a.ts.slice(11,16)+' Uhr</b>'+(a.note?'<span class="note">'+esc(a.note)+'</span>':'')+'</span></button>').join('');
+  if(t.note)h+='<div class="card"><b>Notizen</b><p class="pre small">'+esc(t.note)+'</p></div>';
+  if(t.end){const o=t.outcome||{},r=RESULTS[o.result];
+    h+='<div class="card"><b>Fazit</b><p class="small">'+(r?r[0]+' '+r[1]:'Noch kein Fazit')+'</p>'+(o.side?'<p class="pre small muted">'+esc(o.side)+'</p>':'')+'<button class="btn" onclick="app.endForm(\''+id+'\')">Fazit bearbeiten</button><button class="btn" onclick="app.reopen(\''+id+'\')">Wieder aufnehmen</button></div>';}
+  else if(t.start<=today)h+='<button class="btn" style="margin-top:12px" onclick="app.endForm(\''+id+'\')">Therapie beenden</button>';
+  return h;
+}
+const kindChips=()=>Object.keys(KINDS).map(k=>'<button class="chip'+(st.tkind===k?' on':'')+'" onclick="app.pickKind(\''+k+'\')">'+KINDS[k][0]+' '+KINDS[k][1]+'</button>').join('');
+const resChips=()=>Object.keys(RESULTS).map(k=>'<button class="chip'+(st.tres===k?' on':'')+'" onclick="app.pickRes(\''+k+'\')">'+RESULTS[k][0]+' '+RESULTS[k][1]+'</button>').join('');
+function therFormHtml(t){
+  const sel=(type,id)=>t.target&&t.target.type===type&&t.target.id===id?' selected':'';
+  const opts='<option value="">– nichts Bestimmtes –</option>'
+    +(db.symptomTypes.length?'<optgroup label="Symptome">'+db.symptomTypes.map(s=>'<option value="s:'+s.id+'"'+sel('s',s.id)+'>'+esc(s.name)+'</option>').join('')+'</optgroup>':'')
+    +(db.illnesses.length?'<optgroup label="Krankheiten">'+db.illnesses.map(i=>'<option value="i:'+i.id+'"'+sel('i',i.id)+'>'+esc(i.name)+'</option>').join('')+'</optgroup>':'');
+  const plan=t.plan||{times:1,per:'day'};
+  return '<div class="panel">'+sheetHead(t.id?'Therapie bearbeiten':'Neue Therapie')
+  +'<label for="thName">Name</label><input id="thName" placeholder="z. B. Creme Ellenbogen, Schulterübungen" value="'+esc(t.name||'')+'">'
+  +'<label>Art</label><div id="kinds">'+kindChips()+'</div>'
+  +'<label for="thTarget">Wofür?</label><select id="thTarget">'+opts+'</select><div class="muted small" style="margin-top:4px">Mit einem verknüpften Symptom zeigt die App, wie oft es vorher und seitdem aufgetreten ist.</div>'
+  +'<label for="thSite">Körperstelle <span class="muted small">(optional)</span></label><input id="thSite" placeholder="z. B. linker Ellenbogen" value="'+esc(t.site||'')+'">'
+  +'<label for="thDose">Dosis / Menge <span class="muted small">(optional, wie verordnet)</span></label><input id="thDose" placeholder="z. B. dünn auftragen, 3 Sätze à 10" value="'+esc(t.dose||'')+'">'
+  +'<label for="thTimes">Wie oft?</label><div class="planrow"><input id="thTimes" type="number" inputmode="numeric" min="1" max="20" value="'+plan.times+'"'+(plan.per==='need'?' disabled':'')+'><select id="thPer" onchange="document.getElementById(\'thTimes\').disabled=this.value===\'need\'"><option value="day"'+(plan.per==='day'?' selected':'')+'>× täglich</option><option value="week"'+(plan.per==='week'?' selected':'')+'>× pro Woche</option><option value="need"'+(plan.per==='need'?' selected':'')+'>nach Bedarf</option></select></div>'
+  +'<label for="thStart">Beginn</label><input type="date" id="thStart" value="'+(t.start||todayKey())+'">'
+  +'<label for="thNote">Notizen</label><textarea id="thNote" rows="3" placeholder="Verordnet von …, Hinweise aus der Packungsbeilage …">'+esc(t.note||'')+'</textarea>'
+  +'<div class="actions"><button class="btn primary" onclick="app.saveTher(\''+(t.id||'')+'\')">Speichern</button>'+(t.id?'<button class="btn danger" onclick="app.delTher(\''+t.id+'\')">Löschen</button>':'')+'</div></div>';
+}
+function cmpHtml(t){
+  const ph=[...t.photos].sort((a,b)=>a.date.localeCompare(b.date));
+  const sel=i=>'<select id="cmp'+i+'" aria-label="Foto '+(i+1)+'" onchange="app.cmpPick('+i+',this.value)">'+ph.map(p=>'<option value="'+p.id+'"'+(st.cmp[i]===p.id?' selected':'')+'>'+shortDate(p.date)+(p.note?' – '+esc(p.note):'')+'</option>').join('')+'</select>';
+  const a=t.photos.find(p=>p.id===st.cmp[0]),b=t.photos.find(p=>p.id===st.cmp[1]);
+  const gap=a&&b?Math.abs(diffDays(a.date,b.date)):0;
+  return '<div class="panel">'+sheetHead('Vergleich')+'<div class="cmp"><div>'+sel(0)+'<img data-photo="'+st.cmp[0]+'" alt="Foto links"></div><div>'+sel(1)+'<img data-photo="'+st.cmp[1]+'" alt="Foto rechts"></div></div><p class="muted small">'+gap+' Tage dazwischen</p></div>';
+}
+
+/* ---------- Mein Tag (mögliche Auslöser) ---------- */
+const usedTags=(base,getter)=>{const s=new Set(base);Object.values(db.days).forEach(d=>getter(d).forEach(x=>{if(x)s.add(x);}));return [...s];};
+function daySummary(k){
+  const d=db.days[k],t=todayKey();
+  if(!d){const evening=k===t&&new Date().getHours()>=17;
+    return '<div class="card'+(evening?' warn':'')+'"><div class="row"><div class="grow"><b>'+(evening?'Wie war dein Tag?':'Mein Tag')+'</b><div class="muted small">Stress, Schlaf, Sport, Essen und Unternehmungen</div></div><button class="btn small primary" onclick="app.dayForm(\''+k+'\')">Eintragen</button></div></div>';}
+  let r='';
+  if(d.stress)r+='<div><span>Stress</span><div><i class="pill" style="background:'+stressColor(d.stress)+'">'+d.stress+'</i>'+STRESS[d.stress]+'</div></div>';
+  if(d.sleep!=null)r+='<div><span>Schlaf</span><div>'+fmtNum(d.sleep)+' Stunden</div></div>';
+  if(d.sport.length)r+='<div><span>Sport</span><div>'+d.sport.map(s=>esc(s.type)+(s.min?' '+s.min+' min':'')+' · '+INTENS[s.int||2]).join('<br>')+'</div></div>';
+  if(d.meals.length)r+='<div><span>Essen</span><div>'+[...d.meals].sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(m=>(m.time?'<b>'+m.time+'</b> ':'')+esc(m.text)+(m.tags.length?'<br>'+m.tags.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'')).join('<div style="height:6px"></div>')+'</div></div>';
+  if(d.events.length)r+='<div><span>Unternommen</span><div>'+d.events.map(x=>'<span class="tag">'+esc(x)+'</span>').join('')+'</div></div>';
+  if(d.note)r+='<div><span>Notiz</span><div class="pre">'+esc(d.note)+'</div></div>';
+  return '<div class="card"><div class="row"><b>Mein Tag</b><button class="link" onclick="app.dayForm(\''+k+'\')">Bearbeiten</button></div><div class="dl">'+r+'</div></div>';
+}
+function chipRow(list,isOn,fn){return list.map(x=>'<button class="chip sm'+(isOn(x)?' on':'')+'" data-v="'+esc(x)+'" onclick="'+fn+'(this.dataset.v)">'+esc(x)+'</button>').join('');}
+function daySheet(){
+  const d=st.dd,k=st.ddKey,nm=st.nm,ns=st.ns;
+  const sportTypes=usedTags(SPORTS,x=>x.sport.map(s=>s.type)),foodTags=usedTags(FOODTAGS,x=>x.meals.flatMap(m=>m.tags)).concat(nm.tags.filter(x=>!FOODTAGS.includes(x))),evTags=usedTags(EVENTS,x=>x.events).concat(d.events);
+  let h='<div class="panel">'+sheetHead('Mein Tag · '+fmtDay(k));
+  h+='<div class="sect" style="border:0;margin-top:4px"><h3>Stress</h3><div class="stressrow">'+[1,2,3,4,5].map(n=>'<button class="'+(d.stress===n?'on':'')+'" style="background:'+stressColor(n)+'" onclick="app.ddStress('+n+')"><b>'+n+'</b><small>'+STRESS[n]+'</small></button>').join('')+'</div></div>';
+  h+='<div class="sect"><h3><label for="ddSleep" style="margin:0;font-size:16px">Schlaf letzte Nacht</label></h3><div class="inl"><input id="ddSleep" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5" value="'+(d.sleep!=null?fmtNum(d.sleep):'')+'" oninput="app.ddSleep(this.value)"><span class="muted small">Stunden</span></div></div>';
+  h+='<div class="sect"><h3>Sport & Bewegung</h3>'+d.sport.map((s,i)=>'<div class="item"><span class="grow"><b>'+esc(s.type)+'</b>'+(s.min?' · '+s.min+' min':'')+' · '+INTENS[s.int||2]+'</span><button class="xbtn" onclick="app.ddDel(\'sport\','+i+')" aria-label="Entfernen">✕</button></div>').join('')
+    +'<div class="addbox"><div>'+chipRow(sportTypes,x=>ns.type===x,'app.nsType')+'</div><div class="inl"><input id="nsCustom" placeholder="oder andere Sportart" value="'+(sportTypes.includes(ns.type)?'':esc(ns.type))+'" oninput="app.nsSet(\'type\',this.value)"></div>'
+    +'<div class="inl"><input id="nsMin" type="number" inputmode="numeric" min="0" placeholder="Minuten" value="'+esc(ns.min)+'" oninput="app.nsSet(\'min\',this.value)" style="flex:0 0 110px"><div class="seg">'+[1,2,3].map(n=>'<button class="'+(ns.int===n?'on':'')+'" onclick="app.nsInt('+n+')">'+INTENS[n]+'</button>').join('')+'</div></div>'
+    +'<button class="btn small" style="margin-top:10px" onclick="app.nsAdd()">+ Sport hinzufügen</button></div></div>';
+  h+='<div class="sect"><h3>Ernährung</h3>'+[...d.meals].map((m,i)=>[m,i]).sort((a,b)=>(a[0].time||'').localeCompare(b[0].time||'')).map(([m,i])=>'<div class="item"><span class="grow">'+(m.time?'<b>'+m.time+'</b> ':'')+esc(m.text)+(m.tags.length?'<br>'+m.tags.map(x=>'<span class="tag">'+esc(x)+'</span>').join(''):'')+'</span><button class="xbtn" onclick="app.ddDel(\'meals\','+i+')" aria-label="Entfernen">✕</button></div>').join('')
+    +'<div class="addbox"><div class="inl" style="margin-top:0"><input id="nmTime" type="time" value="'+esc(nm.time)+'" oninput="app.nmSet(\'time\',this.value)" style="flex:0 0 110px"><input id="nmText" placeholder="Was hast du gegessen/getrunken?" value="'+esc(nm.text)+'" oninput="app.nmSet(\'text\',this.value)"></div>'
+    +'<div style="margin-top:8px">'+chipRow([...new Set(foodTags)],x=>nm.tags.includes(x),'app.nmTag')+'</div><div class="inl"><input id="nmCustom" placeholder="eigene Kategorie, z. B. Nüsse"><button class="btn small" onclick="app.nmCustom()">+</button></div>'
+    +'<button class="btn small" style="margin-top:10px" onclick="app.nmAdd()">+ Mahlzeit hinzufügen</button></div></div>';
+  h+='<div class="sect"><h3>Unternehmungen & Soziales</h3><div>'+chipRow([...new Set(evTags)],x=>d.events.includes(x),'app.ddEvent')+'</div><div class="inl"><input id="evCustom" placeholder="Eigenes, z. B. Konzert"><button class="btn small" onclick="app.evCustom()">+</button></div></div>';
+  h+='<div class="sect"><h3><label for="ddNote" style="margin:0;font-size:16px">Notiz</label></h3><textarea id="ddNote" rows="2" placeholder="Sonst noch etwas Besonderes?" oninput="app.ddNote(this.value)">'+esc(d.note)+'</textarea></div>';
+  h+='<div class="actions"><button class="btn primary" onclick="app.daySave()">Speichern</button>'+(db.days[k]?'<button class="btn danger" onclick="app.dayDel()">Tag leeren</button>':'')+'</div></div>';
+  return h;
+}
+
+/* ---------- Daten ---------- */
+function viewData(){
+  const lb=db.settings.lastBackup,nPh=db.therapies.reduce((s,t)=>s+t.photos.length,0);
+  return '<h1>Daten</h1>'
+  +'<div class="card"><b>🔒 PIN-Sperre</b>'+(db.settings.pin
+      ?'<p class="muted small">Aktiv. Die App fragt beim Öffnen nach der PIN und sperrt sich, wenn sie länger als 1 Minute im Hintergrund war.</p><button class="btn" onclick="app.pinChange()">PIN ändern</button><button class="btn danger" onclick="app.pinOff()">PIN entfernen</button>'
+      :'<p class="muted small">Schützt vor neugierigen Blicken, wenn jemand dein entsperrtes Handy in der Hand hat.</p><button class="btn primary" onclick="app.pinSet()">PIN festlegen</button>')
+    +'<p class="muted small">Die PIN ist ein Sichtschutz. Die gespeicherten Daten werden dadurch nicht zusätzlich verschlüsselt.</p></div>'
+  +'<div class="card"><b>💾 Backup</b><p class="muted small">Deine Daten liegen nur auf diesem Gerät, nichts wird hochgeladen. Speichere regelmäßig eine Backup-Datei, z. B. in iCloud Drive. Fotos sind im Backup enthalten.</p><p class="small">Letztes Backup: <b>'+(lb?fmtDate(lb.slice(0,10)):'noch nie')+'</b></p>'
+  +'<button class="btn primary" onclick="app.exportData()">Backup exportieren</button><button class="btn" onclick="document.getElementById(\'imp\').click()">Backup importieren</button><input type="file" id="imp" accept=".json,application/json" class="hidden" onchange="app.importData(this)"></div>'
+  +'<div class="card"><b>Übersicht</b><p class="muted small">'+db.entries.length+' Symptom-Einträge · '+db.entries.filter(e=>e.suspect).length+' mit Verdacht · '+db.illnesses.length+' Krankheiten · '+db.therapies.length+' Therapien · '+nPh+' Fotos · '+Object.keys(db.days).length+' Tage protokolliert</p></div>'
+  +'<div class="card"><b>📱 Als App aufs iPhone</b><ol class="small"><li>Diese Seite in Safari öffnen</li><li>Teilen-Symbol antippen</li><li>„Zum Home-Bildschirm“ wählen</li></ol><p class="muted small">Danach immer über das Icon öffnen. Die Daten gehören zu der App auf dem Home-Bildschirm.</p></div>'
+  +'<div class="card"><b>Gefahrenzone</b><br><button class="btn danger" onclick="app.wipe()">Alle Daten löschen</button></div>';
+}
+function markBackup(){db.settings.lastBackup=new Date().toISOString();save();render();toast('Backup erstellt ✓');}
+async function exportData(){
+  toast('Backup wird erstellt …');
+  const out=Object.assign({},db,{settings:Object.assign({},db.settings,{pin:null})}),photos={};
+  for(const t of db.therapies)for(const p of t.photos){try{const b=await IDB.get(p.id);if(b)photos[p.id]=await blobToDataURL(b);}catch(e){}}
+  out.photos=photos;
+  const name='gesundheitstagebuch-backup-'+todayKey()+'.json',json=JSON.stringify(out);
+  let file=null;try{file=new File([json],name,{type:'application/json'});}catch(e){}
+  try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});markBackup();return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);markBackup();
+}
+function importData(input){
+  const f=input.files&&input.files[0];input.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.entries))throw 0;}catch(e){toast('Diese Datei ist kein gültiges Backup.');return;}
+    const n=normalize(d);
+    ask('Backup mit '+n.entries.length+' Einträgen, '+n.illnesses.length+' Krankheiten und '+n.therapies.length+' Therapien laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.','Backup laden',async()=>{
+      n.settings.pin=db.settings.pin;
+      try{await IDB.clear();urlCache.forEach(u=>URL.revokeObjectURL(u));urlCache.clear();if(d.photos)for(const id in d.photos)await IDB.put(id,dataURLToBlob(d.photos[id]));}catch(e){toast('Fotos konnten nicht übernommen werden');}
+      db=n;save();st.id=null;render();toast('Backup geladen ✓');});};
+  r.readAsText(f);
+}
+async function wipeAll(){db=empty();save();try{await IDB.clear();}catch(e){}urlCache.forEach(u=>URL.revokeObjectURL(u));urlCache.clear();}
+
+/* ---------- PIN ---------- */
+const pad={mode:null,val:'',first:'',fails:0,until:0,msg:'',err:false,busy:false};
+async function pinHash(pin,salt){const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},key,256);return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');}
+function showPad(mode){pad.mode=mode;pad.val='';pad.msg='';pad.err=false;$('#lock').classList.remove('hidden');renderPad();}
+function hidePad(){$('#lock').classList.add('hidden');$('#lock').innerHTML='';pad.mode=null;}
+function renderPad(){
+  const T={unlock:'Gesundheitstagebuch',set1:'Neue PIN festlegen',set2:'PIN wiederholen',off:'Aktuelle PIN',change:'Aktuelle PIN'};
+  const S={unlock:'PIN eingeben',set1:'4 Ziffern',set2:'Zur Bestätigung noch einmal',off:'zum Entfernen der PIN',change:'zum Ändern der PIN'};
+  let k='';for(let n=1;n<=9;n++)k+='<button onclick="app.padKey(\''+n+'\')">'+n+'</button>';
+  k+='<span></span><button onclick="app.padKey(\'0\')">0</button><button class="del" onclick="app.padKey(\'del\')" aria-label="Ziffer löschen">⌫</button>';
+  $('#lock').innerHTML='<div class="lockin"><div class="lockicon">🔒</div><h2>'+T[pad.mode]+'</h2><p class="small '+(pad.err?'err':'muted')+'">'+esc(pad.msg||S[pad.mode])+'</p><div class="dots'+(pad.err?' shake':'')+'">'+[0,1,2,3].map(i=>'<span class="'+(i<pad.val.length?'f':'')+'"></span>').join('')+'</div><div class="keypad">'+k+'</div>'
+    +(pad.mode==='unlock'?'<button class="link" onclick="app.forgotPin()">PIN vergessen?</button>':'<button class="link" onclick="app.padCancel()">Abbrechen</button>')+'</div>';
+}
+function padKey(k){
+  if(Date.now()<pad.until||pad.busy)return;
+  if(k==='del'){pad.val=pad.val.slice(0,-1);pad.err=false;pad.msg='';renderPad();return;}
+  if(pad.val.length>=4)return;
+  pad.val+=k;pad.err=false;pad.msg='';renderPad();
+  if(pad.val.length===4){pad.busy=true;setTimeout(()=>{checkPad().catch(()=>{pad.val='';pad.err=true;pad.msg='PIN konnte nicht geprüft werden';renderPad();}).finally(()=>{pad.busy=false;});},120);}
+}
+async function checkPad(){
+  const v=pad.val,m=pad.mode;
+  if(m==='set1'){pad.first=v;pad.mode='set2';pad.val='';renderPad();return;}
+  if(m==='set2'){
+    if(v===pad.first){const salt=uid()+uid();db.settings.pin={salt,hash:await pinHash(v,salt)};save();hidePad();render();toast('PIN aktiviert 🔒');}
+    else{pad.mode='set1';pad.val='';pad.err=true;pad.msg='Die PINs stimmen nicht überein. Bitte neu festlegen.';renderPad();}
+    return;}
+  const ok=!!db.settings.pin&&(await pinHash(v,db.settings.pin.salt))===db.settings.pin.hash;
+  if(!ok){pad.fails++;pad.val='';pad.err=true;
+    if(pad.fails>=5){pad.fails=0;pad.until=Date.now()+30000;pad.msg='Zu viele Versuche. Bitte 30 Sekunden warten.';setTimeout(()=>{if(!pad.mode)return;pad.msg='';pad.err=false;renderPad();},30000);}
+    else pad.msg='Falsche PIN';
+    renderPad();return;}
+  pad.fails=0;
+  if(m==='unlock'){locked=false;hidePad();render();}
+  else if(m==='off'){db.settings.pin=null;save();hidePad();render();toast('PIN entfernt');}
+  else if(m==='change'){pad.mode='set1';pad.val='';pad.msg='';renderPad();}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();return;}
+  if(db.settings.pin&&!locked&&hiddenAt&&Date.now()-hiddenAt>60000){locked=true;closeSheet();render();showPad('unlock');}
+});
+
+/* ---------- Aktionen ---------- */
+window.app={
+  tab(t){st.tab=t;st.id=null;st.month=null;render();window.scrollTo(0,0);},
+  back(){st.id=null;st.month=null;render();window.scrollTo(0,0);},
+  mon(n){st.month=shiftMonth(st.month,n);render();},
+  selDay(k){st.selDay=k;render();},
+  chart(m){st.chartMode=m;render();},
+  close:closeSheet,
+  askOk(){const f=st.askFn;st.askFn=null;closeSheet();if(f)f();},
+  fab(){
+    if(st.tab==='symptoms'&&st.id)return openEntry(null,{typeId:st.id});
+    if(st.tab==='home'&&st.selDay!==todayKey())return openEntry(null,{ts:st.selDay+'T12:00'});
+    openEntry(null);
+  },
+  editEntry(id){openEntry(id);},
+  openSym(id){st.tab='symptoms';st.id=id;st.month=null;closeSheet();render();window.scrollTo(0,0);},
+  openIll(id){st.tab='ill';st.id=id;st.month=null;closeSheet();render();window.scrollTo(0,0);},
+  openTher(id){st.tab='ther';st.id=id;st.month=null;closeSheet();render();window.scrollTo(0,0);},
+  pickType(id){st.draft.typeId=id;st.draftNew='';$('#newType').value='';$('#chips').innerHTML=chipsHtml();},
+  newType(v){st.draftNew=v;$('#chips').innerHTML=chipsHtml();},
+  sev(v){st.draft.severity=+v;const el=$('#sevVal');el.textContent=v;el.style.color=sevColor(+v);},
+  df(k,v){st.draft[k]=v;},
+  setTs(v){if(!v)return;st.draft.ts=v.slice(0,16);if(st.draft.illnessId){const i=illById(st.draft.illnessId);if(!i||!illActiveOn(i,v.slice(0,10)))st.draft.illnessId=null;}
+    const keep=st.draftNew;openSheet(entrySheet(!!st.draft.id));st.draftNew=keep;$('#newType').value=keep;$('#chips').innerHTML=chipsHtml();},
+  toggleSuspect(on){st.draft.suspect=on;$('#susp').classList.toggle('hidden',!on);if(on)setTimeout(()=>$('#suspText').focus(),50);},
+  setSuspect(t){st.draft.suspectText=t;$('#suspText').value=t;},
+  saveEntry(){
+    const d=st.draft;
+    if(st.draftNew.trim())d.typeId=getOrCreateType(st.draftNew).id;
+    if(!d.typeId||!typeById(d.typeId))return toast('Bitte ein Symptom wählen oder eingeben');
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.ts))return toast('Bitte einen gültigen Zeitpunkt wählen');
+    d.suspectText=(d.suspectText||'').trim();d.note=(d.note||'').trim();
+    if(!d.suspect)d.suspectText='';
+    if(d.id){const ix=db.entries.findIndex(x=>x.id===d.id);db.entries[ix]=d;}
+    else{d.id=uid();d.created=new Date().toISOString();db.entries.push(d);}
+    save();closeSheet();
+    if(st.tab==='home'){st.selDay=d.ts.slice(0,10);st.month=monthKey(st.selDay);}
+    render();toast('Gespeichert ✓');
+  },
+  delEntry(){const id=st.draft.id;ask('Diesen Eintrag löschen?','Löschen',()=>{db.entries=db.entries.filter(x=>x.id!==id);save();if(st.tab==='symptoms'&&st.id&&!entriesOf(st.id).length)st.id=null;render();toast('Gelöscht');},true);},
+  renameType(id){const t=typeById(id);
+    openSheet('<div class="panel">'+sheetHead('Umbenennen')+'<label for="rnIn">Neuer Name für „'+esc(t.name)+'“</label><input id="rnIn" value="'+esc(t.name)+'"><p class="muted small">Gibt es den Namen schon, werden beide Symptome zusammengeführt.</p><div class="actions"><button class="btn primary" onclick="app.doRename(\''+id+'\')">Speichern</button></div></div>');},
+  doRename(id){const t=typeById(id),n=($('#rnIn').value||'').trim().replace(/\s+/g,' ');if(!n||n===t.name)return closeSheet();
+    const other=db.symptomTypes.find(x=>x.id!==id&&x.name.toLowerCase()===n.toLowerCase());
+    if(other)return ask('„'+other.name+'“ gibt es schon. Beide zusammenführen?','Zusammenführen',()=>{
+      db.entries.forEach(e=>{if(e.typeId===id)e.typeId=other.id;});
+      db.therapies.forEach(x=>{if(x.target&&x.target.type==='s'&&x.target.id===id)x.target.id=other.id;});
+      db.symptomTypes=db.symptomTypes.filter(x=>x.id!==id);st.id=other.id;save();render();});
+    t.name=n;save();closeSheet();render();},
+  illForm(id){openSheet(illFormHtml(id?illById(id):{}));},
+  saveIll(id){
+    const name=$('#illName').value.trim(),start=$('#illStart').value,open=$('#illOpen').checked,end=open?null:$('#illEnd').value,note=$('#illNote').value.trim();
+    if(!name)return toast('Bitte einen Namen eingeben');
+    if(!start)return toast('Bitte einen Beginn wählen');
+    if(end&&end<start)return toast('Das Ende liegt vor dem Beginn');
+    let i=id&&illById(id);
+    if(i)Object.assign(i,{name,start,end,note});
+    else{i={id:uid(),name,start,end,note,days:{}};db.illnesses.push(i);}
+    save();closeSheet();st.tab='ill';st.id=i.id;render();toast('Gespeichert ✓');
+  },
+  delIll(id){ask('Diese Krankheit löschen? Verknüpfte Symptome bleiben erhalten.','Löschen',()=>{
+    db.illnesses=db.illnesses.filter(x=>x.id!==id);db.entries.forEach(e=>{if(e.illnessId===id)e.illnessId=null;});
+    db.therapies.forEach(x=>{if(x.target&&x.target.type==='i'&&x.target.id===id)x.target=null;});save();st.id=null;render();},true);},
+  rateIll(id,k,v){const i=illById(id);if(!i)return;i.days[k]=v;save();closeSheet();render();toast(fmtDay(k)+': Stärke '+v);},
+  rateSheet(id,k){const i=illById(id);
+    openSheet('<div class="panel">'+sheetHead(fmtDay(k))+'<p class="muted small">Wie stark war „'+esc(i.name)+'“ an diesem Tag?</p>'+sevButtons(i.days[k],'app.rateIll(\''+id+'\',\''+k+'\',')+(i.days[k]?'<div class="actions"><button class="btn danger" onclick="app.unrate(\''+id+'\',\''+k+'\')">Bewertung entfernen</button></div>':'')+'</div>');},
+  unrate(id,k){const i=illById(id);delete i.days[k];save();closeSheet();render();},
+  endIll(id){const i=illById(id);i.end=todayKey();save();render();toast('Als beendet markiert ✓');},
+  /* Therapien */
+  therForm(id){const t=id?therById(id):{};st.tkind=t.kind||'creme';openSheet(therFormHtml(t));},
+  pickKind(k){st.tkind=k;$('#kinds').innerHTML=kindChips();},
+  saveTher(id){
+    const name=$('#thName').value.trim(),tv=$('#thTarget').value,per=$('#thPer').value,times=Math.max(1,Math.min(20,parseInt($('#thTimes').value,10)||1)),start=$('#thStart').value;
+    if(!name)return toast('Bitte einen Namen eingeben');
+    if(!start)return toast('Bitte einen Beginn wählen');
+    const target=tv?{type:tv[0],id:tv.slice(2)}:null;
+    const fields={name,kind:st.tkind,target,site:$('#thSite').value.trim(),dose:$('#thDose').value.trim(),plan:{times,per},start,note:$('#thNote').value.trim()};
+    let t=id&&therById(id);
+    if(t){if(t.end&&t.end<start)return toast('Der Beginn liegt nach dem Ende');Object.assign(t,fields);}
+    else{t=Object.assign({id:uid(),end:null,apps:[],ratings:{},photos:[],outcome:null},fields);db.therapies.push(t);}
+    save();closeSheet();st.tab='ther';st.id=t.id;st.month=null;render();window.scrollTo(0,0);toast('Gespeichert ✓');
+  },
+  delTher(id){ask('Diese Therapie mit allen Anwendungen, Bewertungen und Fotos löschen?','Löschen',async()=>{
+    const t=therById(id);for(const p of t.photos){dropURL(p.id);try{await IDB.del(p.id);}catch(e){}}
+    db.therapies=db.therapies.filter(x=>x.id!==id);save();st.id=null;render();toast('Gelöscht');},true);},
+  applyNow(id){const t=therById(id);t.apps.push({id:uid(),ts:todayKey()+'T'+nowTime(),note:''});save();render();toast('Angewendet ✓ · '+progress(t).text);},
+  appSheet(tid,aid){const t=therById(tid),a=aid?t.apps.find(x=>x.id===aid):null;
+    openSheet('<div class="panel">'+sheetHead(a?'Anwendung bearbeiten':'Anwendung eintragen')+'<label for="apTs">Zeitpunkt</label><input type="datetime-local" id="apTs" value="'+(a?a.ts:todayKey()+'T'+nowTime())+'"><label for="apNote">Notiz <span class="muted small">(optional)</span></label><input id="apNote" placeholder="z. B. nur halbe Menge" value="'+esc(a?a.note:'')+'"><div class="actions"><button class="btn primary" onclick="app.saveApp(\''+tid+'\',\''+(aid||'')+'\')">Speichern</button>'+(a?'<button class="btn danger" onclick="app.delApp(\''+tid+'\',\''+aid+'\')">Löschen</button>':'')+'</div></div>');},
+  saveApp(tid,aid){const ts=($('#apTs').value||'').slice(0,16);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ts))return toast('Bitte einen gültigen Zeitpunkt wählen');
+    const note=$('#apNote').value.trim(),t=therById(tid);
+    if(aid)Object.assign(t.apps.find(x=>x.id===aid),{ts,note});else t.apps.push({id:uid(),ts,note});
+    save();closeSheet();render();toast('Gespeichert ✓');},
+  delApp(tid,aid){const t=therById(tid);t.apps=t.apps.filter(x=>x.id!==aid);save();closeSheet();render();toast('Anwendung gelöscht');},
+  rateTher(id,k,v){const t=therById(id);if(!t)return;t.ratings[k]=v;save();closeSheet();render();toast(fmtDay(k)+': Beschwerden '+v);},
+  rateTherSheet(id){const t=therById(id),k=todayKey();
+    openSheet('<div class="panel">'+sheetHead('Zustand bewerten')+'<p class="muted small">Wie stark sind die Beschwerden bei „'+esc(t.name)+'“? 1 = kaum · 10 = extrem</p><label for="rtDate">Datum</label><input type="date" id="rtDate" value="'+k+'" max="'+k+'" onchange="app.rtRefresh(\''+id+'\')"><div id="rtBtns">'+sevButtons(t.ratings[k],'app.rateTherDate(\''+id+'\',')+'</div></div>');},
+  rtRefresh(id){const t=therById(id),k=$('#rtDate').value;$('#rtBtns').innerHTML=sevButtons(t.ratings[k],'app.rateTherDate(\''+id+'\',');},
+  rateTherDate(id,v){const k=$('#rtDate').value;if(!k)return toast('Bitte ein Datum wählen');app.rateTher(id,k,v);},
+  endForm(id){const t=therById(id);st.tres=t.outcome?t.outcome.result:null;
+    openSheet('<div class="panel">'+sheetHead(t.end?'Fazit bearbeiten':'Therapie beenden')+'<label for="thEnd">Ende</label><input type="date" id="thEnd" value="'+(t.end||todayKey())+'"><label>Hat es geholfen?</label><div id="res">'+resChips()+'</div><label for="thSide">Nebenwirkungen / Bemerkungen</label><textarea id="thSide" rows="3" placeholder="z. B. Haut leicht gerötet, nach 2 Wochen besser">'+esc(t.outcome&&t.outcome.side||'')+'</textarea><div class="actions"><button class="btn primary" onclick="app.saveEnd(\''+id+'\')">Speichern</button></div></div>');},
+  pickRes(k){st.tres=st.tres===k?null:k;$('#res').innerHTML=resChips();},
+  saveEnd(id){const t=therById(id),end=$('#thEnd').value;if(!end)return toast('Bitte ein Enddatum wählen');if(end<t.start)return toast('Das Ende liegt vor dem Beginn');
+    t.end=end;t.outcome={result:st.tres,side:$('#thSide').value.trim()};save();closeSheet();render();toast('Gespeichert ✓');},
+  reopen(id){const t=therById(id);t.end=null;save();render();toast('Therapie läuft wieder');},
+  async addPhotos(tid,input){const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
+    const t=therById(tid);toast('Foto wird gespeichert …');let ok=0;
+    for(const f of files){try{const b=await compress(f),pid=uid();await IDB.put(pid,b);t.photos.push({id:pid,date:todayKey(),note:''});ok++;}catch(e){}}
+    save();render();toast(ok?(ok>1?ok+' Fotos gespeichert ✓':'Foto gespeichert ✓'):'Foto konnte nicht gespeichert werden');},
+  photoSheet(tid,pid){const t=therById(tid),p=t.photos.find(x=>x.id===pid);
+    openSheet('<div class="panel">'+sheetHead('Foto')+'<img class="big" data-photo="'+pid+'" alt="Foto vom '+fmtDate(p.date)+'"><label for="phDate">Datum</label><input type="date" id="phDate" value="'+p.date+'"><label for="phNote">Notiz</label><input id="phNote" value="'+esc(p.note||'')+'" placeholder="z. B. Rötung kleiner"><div class="actions"><button class="btn primary" onclick="app.savePhoto(\''+tid+'\',\''+pid+'\')">Speichern</button><button class="btn danger" onclick="app.delPhoto(\''+tid+'\',\''+pid+'\')">Löschen</button></div></div>');},
+  savePhoto(tid,pid){const p=therById(tid).photos.find(x=>x.id===pid),d=$('#phDate').value;if(d)p.date=d;p.note=$('#phNote').value.trim();save();closeSheet();render();},
+  delPhoto(tid,pid){ask('Dieses Foto löschen?','Löschen',async()=>{const t=therById(tid);t.photos=t.photos.filter(x=>x.id!==pid);dropURL(pid);try{await IDB.del(pid);}catch(e){}save();render();toast('Foto gelöscht');},true);},
+  compare(tid){const t=therById(tid),ph=[...t.photos].sort((a,b)=>a.date.localeCompare(b.date));st.cmpT=tid;st.cmp=[ph[0].id,ph[ph.length-1].id];openSheet(cmpHtml(t));},
+  cmpPick(i,v){st.cmp[i]=v;openSheet(cmpHtml(therById(st.cmpT)));},
+  /* Mein Tag */
+  dayForm(k){const d=db.days[k]||{};st.ddKey=k;
+    st.dd={stress:d.stress||null,sleep:d.sleep!=null?d.sleep:null,sport:(d.sport||[]).map(x=>Object.assign({},x)),meals:(d.meals||[]).map(x=>Object.assign({},x,{tags:[...(x.tags||[])]})),events:[...(d.events||[])],note:d.note||''};
+    st.nm={time:k===todayKey()?nowTime():'',text:'',tags:[]};st.ns={type:'',min:'',int:2};openSheet(daySheet());},
+  ddStress(n){st.dd.stress=st.dd.stress===n?null:n;refreshSheet(daySheet());},
+  ddSleep(v){const n=parseFloat(String(v).replace(',','.'));st.dd.sleep=isNaN(n)?null:Math.max(0,Math.min(24,n));},
+  ddNote(v){st.dd.note=v;},
+  ddDel(list,i){st.dd[list].splice(i,1);refreshSheet(daySheet());},
+  ddEvent(v){const e=st.dd.events,i=e.indexOf(v);if(i>=0)e.splice(i,1);else e.push(v);refreshSheet(daySheet());},
+  evCustom(){const v=($('#evCustom').value||'').trim();if(!v)return;if(!st.dd.events.includes(v))st.dd.events.push(v);refreshSheet(daySheet());},
+  nsType(v){st.ns.type=st.ns.type===v?'':v;refreshSheet(daySheet());},
+  nsSet(f,v){st.ns[f]=v;},
+  nsInt(n){st.ns.int=n;refreshSheet(daySheet());},
+  nsAdd(quiet){const s=st.ns,type=(s.type||'').trim();if(!type){if(!quiet)toast('Bitte eine Sportart wählen');return;}
+    const min=parseInt(s.min,10);st.dd.sport.push({type,min:isNaN(min)?null:min,int:s.int});st.ns={type:'',min:'',int:2};if(!quiet)refreshSheet(daySheet());},
+  nmSet(f,v){st.nm[f]=v;},
+  nmTag(v){const t=st.nm.tags,i=t.indexOf(v);if(i>=0)t.splice(i,1);else t.push(v);refreshSheet(daySheet());},
+  nmCustom(){const v=($('#nmCustom').value||'').trim();if(!v)return;if(!st.nm.tags.includes(v))st.nm.tags.push(v);refreshSheet(daySheet());},
+  nmAdd(quiet){const m=st.nm,text=(m.text||'').trim();if(!text&&!m.tags.length){if(!quiet)toast('Bitte eintragen, was du gegessen hast');return;}
+    st.dd.meals.push({id:uid(),time:m.time||'',text,tags:[...m.tags]});st.nm={time:'',text:'',tags:[]};if(!quiet)refreshSheet(daySheet());},
+  daySave(){app.nsAdd(true);app.nmAdd(true);
+    const d=st.dd,k=st.ddKey;d.note=(d.note||'').trim();
+    const emptyDay=!d.stress&&d.sleep==null&&!d.sport.length&&!d.meals.length&&!d.events.length&&!d.note;
+    if(emptyDay)delete db.days[k];else db.days[k]=d;
+    save();closeSheet();render();toast('Gespeichert ✓');},
+  dayDel(){const k=st.ddKey;ask('Alle Angaben für '+fmtDay(k)+' löschen?','Löschen',()=>{delete db.days[k];save();render();toast('Gelöscht');},true);},
+  /* PIN */
+  padKey,
+  pinSet(){if(!canPin)return toast('Die PIN funktioniert nur, wenn die App über https geöffnet ist');showPad('set1');},
+  pinChange(){showPad('change');},
+  pinOff(){showPad('off');},
+  padCancel(){hidePad();render();},
+  forgotPin(){$('#lock').classList.add('hidden');
+    ask('Ohne PIN kommst du nicht mehr an die Daten. App zurücksetzen und alle Daten auf diesem Gerät löschen? Danach kannst du ein Backup importieren.','Zurücksetzen',async()=>{await wipeAll();locked=false;hidePad();st.tab='home';st.id=null;render();toast('App zurückgesetzt');},true);
+    const s=$('#sheet');const restore=()=>{if(locked&&s.classList.contains('hidden'))$('#lock').classList.remove('hidden');};
+    const obs=new MutationObserver(()=>{if(s.classList.contains('hidden')){obs.disconnect();restore();}});obs.observe(s,{attributes:true,attributeFilter:['class']});},
+  exportData,importData,
+  wipe(){ask('Wirklich ALLE Daten löschen, auch Fotos?','Weiter',()=>setTimeout(()=>ask('Sicher? Ohne Backup lässt sich das nicht rückgängig machen.','Alles löschen',async()=>{await wipeAll();st.id=null;render();toast('Alle Daten gelöscht');},true),50),true);}
+};
+
+render();
+if(locked)showPad('unlock');
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
