@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -7,6 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Gesundheitstagebuch</title>
+<meta name="claude:search" content="Persönliches Gesundheitstagebuch als Handy-App: Symptome mit Stärke, Beginn und Dauer eintragen, Krankheiten, Therapien und Dauerthemen verfolgen und den Alltag mit Essen, Stress, Schlaf und Sport protokollieren. Kalender, Verlaufsgraphen und eine Auswertung möglicher Auslöser. Ähnlich einem Symptom-Tracker oder Ernährungstagebuch.">
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -229,8 +230,23 @@ const stressColor=s=>sevColor(1+(s-1)*9/4);
 const SPORTS=['Laufen','Krafttraining','Radfahren','Schwimmen','Spazieren','Yoga','Ballsport'];
 const INTENS={1:'leicht',2:'mittel',3:'intensiv'};
 const FOODTAGS=['fettig','zuckerreich','scharf','Milchprodukte','Gluten','Fast Food','Alkohol','Koffein','spät gegessen','sehr viel gegessen'];
-const EVENTS=['Feiern/Party','Ausgehen','Freunde getroffen','Familie','Date','Reise','Prüfung/Abgabe','lange gearbeitet','viel Bildschirm','allein/zurückgezogen'];
+const EVENTS=['Feiern/Party','Ausgehen','Freunde getroffen','Familie','Date','Reise','Prüfung/Abgabe','lange gearbeitet','viel Bildschirm','allein/zurückgezogen','nach dem Essen hingelegt'];
+const MAGEN=['Sodbrennen','Saures Aufstoßen','Druck im Oberbauch','Völlegefühl','Übelkeit','Blähungen','Brennen im Hals','Räuspern/Reizhusten'];
 const fmtNum=n=>String(n).replace('.',',');
+const PHASES={morgens:['Morgens','06:00','11:00'],mittags:['Mittags','11:00','14:00'],nachmittags:['Nachmittags','14:00','18:00'],abends:['Abends','18:00','22:00'],nachts:['Nachts','22:00','06:00']};
+const phaseOf=t=>{const h=+String(t||'12').slice(0,2);return h<6||h>=22?'nachts':h<11?'morgens':h<14?'mittags':h<18?'nachmittags':'abends';};
+const nowStamp=()=>todayKey()+'T'+nowTime();
+const addMin=(ts,m)=>{const d=new Date(+ts.slice(0,4),+ts.slice(5,7)-1,+ts.slice(8,10),+ts.slice(11,13),+ts.slice(14,16)+m);return dkey(d)+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes());};
+const tsDiffMin=(a,b)=>Math.round((new Date(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10),+b.slice(11,13),+b.slice(14,16))-new Date(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10),+a.slice(11,13),+a.slice(14,16)))/60000);
+const fmtDur=m=>{if(m==null||m<0)return'';if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'');};
+const entryEndDay=e=>e.end&&e.end.slice(0,10)>e.ts.slice(0,10)?e.end.slice(0,10):e.ts.slice(0,10);
+const daysOf=e=>{const out=[],end=entryEndDay(e);let k=e.ts.slice(0,10);for(let i=0;i<62&&k<=end;i++){out.push(k);k=addDays(k,1);}return out;};
+const entryDur=e=>e.end&&e.when!=='day'?tsDiffMin(e.ts,e.end):null;
+function entryWhen(e,showDate){const sd=e.ts.slice(0,10),w=e.when||'time';
+  if(w==='day'){const ed=entryEndDay(e);return ed>sd?fmtDay(sd)+' – '+fmtDay(ed)+' · '+(diffDays(sd,ed)+1)+' Tage':(showDate?fmtDay(sd)+', ':'')+'ganzer Tag';}
+  let s=(showDate?fmtDay(sd)+', ':'')+(w==='phase'&&PHASES[e.phase]?PHASES[e.phase][0]:e.ts.slice(11,16)+' Uhr');
+  if(e.end){const ed=e.end.slice(0,10);s+=' – '+(ed!==sd?fmtDay(ed)+', ':'')+e.end.slice(11,16)+' Uhr · '+fmtDur(tsDiffMin(e.ts,e.end));}
+  return s;}
 const isMensa=m=>/^\s*mensa\s*:/i.test(String(m&&m.text||''));
 const FOOD_UNITS='g|kg|mg|ml|l|dl|cl|el|tl|stk|stück|scheiben?|prisen?|handvoll|tassen?|becher|dosen?|pck|packung(?:en)?|bund|zehen?|gläser|glas|portion(?:en)?|msp|schuss|spritzer|würfel|blätter|blatt|stangen?|zweige?';
 function cleanFood(x){
@@ -268,7 +284,7 @@ const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload
 function dataURLToBlob(u){const i=u.indexOf(',');const mime=(u.slice(0,i).match(/data:([^;]+)/)||[])[1]||'image/jpeg';const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:mime});}
 
 /* ---------- Daten ---------- */
-function empty(){return{version:2,symptomTypes:[],entries:[],illnesses:[],therapies:[],days:{},settings:{lastBackup:null,pin:null}};}
+function empty(){return{version:2,symptomTypes:[],entries:[],illnesses:[],therapies:[],topics:[],days:{},settings:{lastBackup:null,pin:null}};}
 function normalize(d){
   if(!d||typeof d!=='object')return empty();
   return{version:2,
@@ -276,6 +292,7 @@ function normalize(d){
     entries:Array.isArray(d.entries)?d.entries.filter(x=>x&&x.id&&x.typeId&&x.ts):[],
     illnesses:Array.isArray(d.illnesses)?d.illnesses.filter(x=>x&&x.id&&x.start).map(x=>Object.assign({days:{}},x)):[],
     therapies:Array.isArray(d.therapies)?d.therapies.filter(x=>x&&x.id&&x.name&&x.start).map(x=>Object.assign({kind:'sonst',target:null,site:'',dose:'',plan:{times:1,per:'day'},end:null,note:'',apps:[],ratings:{},photos:[],outcome:null},x)):[],
+    topics:Array.isArray(d.topics)?d.topics.filter(x=>x&&x.id&&x.name).map(x=>Object.assign({symptomIds:[],days:{},daily:true},x)):[],
     days:(d.days&&typeof d.days==='object'&&!Array.isArray(d.days))?Object.fromEntries(Object.entries(d.days).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,normDay(v)])):{},
     settings:Object.assign({lastBackup:null,pin:null},d.settings||{})};
 }
@@ -288,15 +305,17 @@ const typeById=id=>db.symptomTypes.find(t=>t.id===id);
 const typeName=id=>(typeById(id)||{name:'?'}).name;
 const illById=id=>db.illnesses.find(i=>i.id===id);
 const therById=id=>db.therapies.find(t=>t.id===id);
+const topicById=id=>db.topics.find(t=>t.id===id);
+const entriesOfMany=ids=>db.entries.filter(e=>ids.includes(e.typeId)).sort(byTsDesc);
 const byTsDesc=(a,b)=>b.ts.localeCompare(a.ts);
 const entriesOf=id=>db.entries.filter(e=>e.typeId===id).sort(byTsDesc);
-const entriesOnDay=k=>db.entries.filter(e=>e.ts.slice(0,10)===k).sort((a,b)=>a.ts.localeCompare(b.ts));
+const entriesOnDay=k=>db.entries.filter(e=>e.ts.slice(0,10)<=k&&k<=entryEndDay(e)).sort((a,b)=>a.ts.localeCompare(b.ts));
 const illActiveOn=(i,k)=>i.start<=k&&(!i.end||k<=i.end);
 const illnessesOn=k=>db.illnesses.filter(i=>illActiveOn(i,k));
 const therActive=(t,k)=>t.start<=k&&(!t.end||k<=t.end);
 const appsOn=(t,k)=>t.apps.filter(a=>a.ts.slice(0,10)===k);
 const planText=t=>t.plan.per==='need'?'nach Bedarf':t.plan.times+'× '+(t.plan.per==='day'?'täglich':'pro Woche');
-function targetName(t){if(!t.target)return'';if(t.target.type==='s'){const x=typeById(t.target.id);return x?x.name:'';}const i=illById(t.target.id);return i?i.name:'';}
+function targetName(t){if(!t.target)return'';if(t.target.type==='s'){const x=typeById(t.target.id);return x?x.name:'';}if(t.target.type==='t'){const x=topicById(t.target.id);return x?x.name:'';}const i=illById(t.target.id);return i?i.name:'';}
 function getOrCreateType(name){
   name=name.trim().replace(/\s+/g,' ');
   const f=db.symptomTypes.find(t=>t.name.toLowerCase()===name.toLowerCase());
@@ -321,7 +340,7 @@ function render(){
   if(locked){$('#main').innerHTML='';$('#fab').style.display='none';return;}
   let h;
   if(st.tab==='home')h=viewHome();
-  else if(st.tab==='symptoms')h=st.id?viewSymptom(st.id):viewSymptomList();
+  else if(st.tab==='symptoms')h=st.id?viewSymptom(st.id):st.topic?viewTopic(st.topic):viewSymptomList();
   else if(st.tab==='ill')h=st.id?viewIllness(st.id):viewIllList();
   else if(st.tab==='ther')h=st.id?viewTherapy(st.id):viewTherList();
   else h=viewData();
@@ -348,7 +367,7 @@ function entryRow(e,showDate){
   const ill=e.illnessId&&illById(e.illnessId);
   return '<button class="entry" onclick="app.editEntry(\''+e.id+'\')"><span class="sev" style="background:'+sevColor(e.severity)+'">'+e.severity+'</span><span class="grow"><b>'+esc(typeName(e.typeId))+'</b>'
     +(e.suspect?'<span class="flag">⚑ '+esc(e.suspectText||'Verdacht')+'</span>':'')
-    +'<br><span class="muted small">'+(showDate?fmtDay(e.ts.slice(0,10))+', ':'')+e.ts.slice(11,16)+' Uhr'+(ill?' · 🤒 '+esc(ill.name):'')+'</span>'
+    +'<br><span class="muted small">'+entryWhen(e,showDate)+(ill?' · 🤒 '+esc(ill.name):'')+'</span>'
     +(e.note?'<span class="note">'+esc(e.note)+'</span>':'')+'</span></button>';
 }
 function backupBanner(){
@@ -389,6 +408,8 @@ function viewHome(){
   if(ths.length)h+='<div class="card"><b>Therapien heute</b>'+ths.map(x=>{const p=progress(x),due=ratingDue(x);
     return '<div class="trow"><div class="grow" role="button" tabindex="0" onclick="app.openTher(\''+x.id+'\')"><span>'+kindOf(x)[0]+' '+esc(x.name)+'</span><br><span class="muted small">'+p.text+'</span>'+(due?'<span class="flag" role="button" onclick="event.stopPropagation();app.rateTherSheet(\''+x.id+'\')">Zustand bewerten</span>':'')+'</div>'
       +(p.done?'<button class="btn small" onclick="app.openTher(\''+x.id+'\')">✓ Erledigt</button>':'<button class="btn small primary" onclick="app.applyNow(\''+x.id+'\')">✓ Anwenden</button>')+'</div>';}).join('')+'</div>';
+  db.topics.forEach(tp=>{h+='<div class="card"><div class="row"><b>'+esc(tp.name)+'</b><button class="link" onclick="app.openTopic(\''+tp.id+'\')">Übersicht</button></div><div style="margin-top:6px">'+quickChips(tp)+'</div>'
+    +(tp.daily?'<div class="muted small" style="margin-top:4px">Wie war es heute insgesamt?</div>'+sevButtons(tp.days[t],'app.rateTopic(\''+tp.id+'\',\''+t+'\','):'')+'</div>';});
   h+='<div class="card">'+calendar(st.month,(k,d)=>{
     const es=entriesOnDay(k);const mx=es.reduce((m,e)=>Math.max(m,e.severity),0);
     let ia=false,im=0;illnessesOn(k).forEach(i=>{ia=true;if(i.days[k])im=Math.max(im,i.days[k]);});
@@ -427,7 +448,7 @@ function trend(s){
 }
 function viewSymptomList(){
   const rows=db.symptomTypes.map(t=>({t,s:stats(t.id)})).filter(r=>r.s.es.length).sort((a,b)=>b.s.es[0].ts.localeCompare(a.s.es[0].ts));
-  let h='<h1>Symptome</h1>';
+  let h='<h1>Symptome</h1>'+topicsSection();
   if(!rows.length)return h+'<p class="muted">Noch keine Symptome eingetragen. Tippe auf +.</p>';
   h+='<p class="muted small">Alle Symptome, die je aufgetreten sind. Antippen für Kalender und Verlauf.</p>';
   return h+rows.map(({t,s})=>{
@@ -465,13 +486,14 @@ function viewSymptom(id){
   const t=typeById(id);if(!t){st.id=null;return viewSymptomList();}
   if(!st.month)st.month=monthKey(todayKey());
   const s=stats(id),tr=trend(s),byDay={};
-  s.es.forEach(e=>{const k=e.ts.slice(0,10);byDay[k]=Math.max(byDay[k]||0,e.severity);});
-  let h='<button class="back" onclick="app.back()">‹ Symptome</button><div class="row"><h1>'+esc(t.name)+'</h1><button class="link" onclick="app.renameType(\''+id+'\')">Umbenennen</button></div>';
+  s.es.forEach(e=>daysOf(e).forEach(k=>{byDay[k]=Math.max(byDay[k]||0,e.severity);}));
+  let h='<button class="back" onclick="app.back()">‹ '+(st.topic&&topicById(st.topic)?esc(topicById(st.topic).name):'Symptome')+'</button><div class="row"><h1>'+esc(t.name)+'</h1><button class="link" onclick="app.renameType(\''+id+'\')">Umbenennen</button></div>';
   h+='<div class="card trend '+tr.cls+'"><span class="ticon">'+tr.icon+'</span><span class="small">'+esc(tr.text)+'</span></div>';
   h+='<div class="stats"><div><b>'+s.es.length+'</b><span>Einträge</span></div><div><b>'+(s.es.length?s.avgAll.toFixed(1):'–')+'</b><span>Ø Stärke</span></div><div><b>'+Object.keys(byDay).length+'</b><span>Tage</span></div></div>';
+  {const ds=s.es.map(entryDur).filter(x=>x!=null&&x>0);if(ds.length)h+='<p class="muted small" style="margin:8px 2px 0">Ø Dauer: <b>'+fmtDur(Math.round(ds.reduce((a,b)=>a+b,0)/ds.length))+'</b> (bei '+ds.length+' von '+s.es.length+' Einträgen mit Dauer)</p>';}
   h+='<div class="card">'+calendar(st.month,(k,d)=>{const v=byDay[k];return '<div class="d heat'+(k===todayKey()?' today':'')+'" style="'+(v?'background:'+sevColor(v)+';color:#fff':'')+'">'+d+'</div>';})+'<div class="legend"><span>Farbe = stärkster Eintrag am Tag</span><span><span class="scale"></span></span></div></div>';
   h+='<div class="card"><div class="row"><b>Verlauf</b><div class="seg"><button class="'+(st.chartMode==='week'?'on':'')+'" onclick="app.chart(\'week\')">Wochen</button><button class="'+(st.chartMode==='month'?'on':'')+'" onclick="app.chart(\'month\')">Monate</button></div></div>'+symptomChart(s.es,st.chartMode)+'<div class="muted small">Balken = Anzahl (links) · Punkte = Ø Stärke (rechts)</div></div>';
-  h+=foodAnalysisCard(id);
+  h+=foodAnalysisCard([id]);
   const sus=s.es.filter(e=>e.suspect);
   if(sus.length){
     const agg={};sus.forEach(e=>{const k=(e.suspectText||'ohne Angabe').trim();const key=k.toLowerCase();agg[key]=agg[key]||{name:k,n:0};agg[key].n++;});
@@ -494,18 +516,28 @@ function featOf(meals){const s={food:new Map(),tag:new Map(),time:new Map()};
     if(isMensa(m))s.tag.set('§mensa','Mensa (Zutaten unbekannt)');
     const b=timeBucket(m.time);if(b)s.time.set(b,b);});
   return s;}
-function foodAnalysis(id){
-  const allE=entriesOf(id),ents=allE.filter(e=>!e.illnessId),symDays=new Set(allE.map(e=>e.ts.slice(0,10)));
+function hasLog(d){return !!(d&&(d.stress||d.sleep!=null||(d.sport&&d.sport.length)||(d.events&&d.events.length)));}
+function dayFeat(d){const s={day:new Map()},add=(k,l)=>s.day.set(k,l);
+  if(d.stress>=4)add('§stress','Stress hoch (4–5)');
+  if(d.sleep!=null&&d.sleep<6)add('§sleep','wenig Schlaf (unter 6 h)');
+  if(d.sport&&d.sport.length)add('§sport','Sport gemacht');
+  if(d.sport&&d.sport.some(x=>x.int===3))add('§sport3','intensiver Sport');
+  (d.events||[]).forEach(e=>{if(e)add('ev:'+String(e).toLowerCase(),e);});
+  return s;}
+function foodAnalysis(ids){
+  const allE=entriesOfMany(ids),ents=allE.filter(e=>!e.illnessId),symDays=new Set(allE.flatMap(daysOf));
   const all=[];Object.keys(db.days).forEach(k=>(db.days[k].meals||[]).forEach(m=>{const t=mealMin(k,m.time);if(t!=null)all.push({t,m});}));
-  const pre=[],gaps=[];let noData=0;
-  ents.forEach(e=>{const et=tsMin(e.ts);if(et==null)return;
+  const pre=[],gaps=[];let noData=0,allDay=0;
+  ents.forEach(e=>{if(e.when==='day'){allDay++;return;}const et=tsMin(e.ts);if(et==null)return;
     const w=all.filter(x=>x.t>=et-360&&x.t<=et-60);
     const last=all.filter(x=>x.t<=et&&x.t>=et-720).reduce((a,x)=>Math.max(a,x.t),-Infinity);if(isFinite(last))gaps.push((et-last)/60);
     if(!w.length){noData++;return;}pre.push(featOf(w.map(x=>x.m)));});
   const mealDays=Object.keys(db.days).filter(k=>db.days[k].meals&&db.days[k].meals.length).sort();
   const base=mealDays.filter(k=>!symDays.has(k)).map(k=>featOf(db.days[k].meals));
   const span=mealDays.length?diffDays(mealDays[0],mealDays[mealDays.length-1])+1:0;
-  return{ents,pre,base,noData,gaps,span,excluded:allE.length-ents.length};
+  const dLog=Object.keys(db.days).filter(k=>hasLog(db.days[k]));
+  const dpre=dLog.filter(k=>symDays.has(k)).map(k=>dayFeat(db.days[k])),dbase=dLog.filter(k=>!symDays.has(k)).map(k=>dayFeat(db.days[k]));
+  return{ents,pre,base,dpre,dbase,noData,allDay,gaps,span,excluded:allE.length-ents.length};
 }
 function compareFeat(pre,base,kind){const cp=new Map(),cb=new Map(),lab=new Map();
   pre.forEach(s=>s[kind].forEach((v,k)=>{cp.set(k,(cp.get(k)||0)+1);lab.set(k,v);}));
@@ -513,25 +545,73 @@ function compareFeat(pre,base,kind){const cp=new Map(),cb=new Map(),lab=new Map(
   return [...cp.keys()].filter(k=>cp.get(k)>=2).map(k=>{const p=cp.get(k)/pre.length,b=(cb.get(k)||0)/base.length;return{label:lab.get(k),n:cp.get(k),p,b,d:p-b};})
     .sort((a,b)=>b.d-a.d||b.n-a.n).slice(0,10);}
 const pct=x=>Math.round(x*100)+' %';
-function foodAnalysisCard(id){
-  const A=foodAnalysis(id),n=A.ents.length;
+function foodAnalysisCard(ids){
+  const A=foodAnalysis(ids),n=A.ents.length,mode=st.anaMode||'food',isDay=mode==='day';
   const note='<p class="muted small" style="margin-top:10px">⚠️ Das sind Hinweise, keine Beweise. Ein Zusammenhang kann Zufall sein oder einen anderen Grund haben, z. B. Stress am selben Tag. Aussagekräftig wird es erst ab etwa 2–3 Wochen Daten. Bevor du Lebensmittel dauerhaft weglässt, sprich am besten mit deiner Ärztin oder deinem Arzt.</p>';
-  let h='<div class="card"><b>🍽️ Was hast du davor gegessen?</b><p class="muted small">Mahlzeiten 1–6 Stunden vor jedem Eintrag, verglichen mit Tagen ohne Beschwerden.</p>';
-  if(n<5)return h+'<p class="small">Noch zu wenige Einträge für Prozentwerte: <b>'+n+' von mindestens 5</b>. Trag weiter Symptome und Mahlzeiten mit Uhrzeit ein.</p>'+note+'</div>';
-  if(A.pre.length<3)return h+'<p class="small">Vor '+A.noData+' von '+n+' Einträgen ist in den 6 Stunden davor kein Essen mit Uhrzeit eingetragen. Es braucht mindestens 3 Einträge mit Essen davor.</p>'+note+'</div>';
-  if(A.base.length<3)return h+'<p class="small">Es braucht noch ein paar Tage <b>ohne</b> diese Beschwerden, an denen du Essen eingetragen hast (bisher '+A.base.length+'). Nur so lässt sich vergleichen.</p>'+note+'</div>';
-  const mode=st.anaMode||'food',rows=compareFeat(A.pre,A.base,mode);
-  h+='<div class="seg" style="margin-top:4px"><button class="'+(mode==='food'?'on':'')+'" onclick="app.ana(\'food\')">Lebensmittel</button><button class="'+(mode==='tag'?'on':'')+'" onclick="app.ana(\'tag\')">Kategorien</button><button class="'+(mode==='time'?'on':'')+'" onclick="app.ana(\'time\')">Uhrzeit</button></div>';
-  h+='<div class="legend"><span><i class="lg" style="background:var(--pre)"></i>vor Beschwerden</span><span><i class="lg" style="background:var(--muted);opacity:.6"></i>an Tagen ohne Beschwerden</span></div>';
-  if(!rows.length)h+='<p class="muted small">Noch nichts taucht mindestens zweimal vor Beschwerden auf.</p>';
-  else h+='<div class="ana">'+rows.map(r=>'<div class="arow"><div class="an"><span>'+esc(r.label)+'</span><span class="muted small">'+r.n+'× davor · '+(r.d>=0?'+':'−')+Math.abs(Math.round(r.d*100))+' Pkt.</span></div>'
+  const intro=isDay?'Stress, Schlaf, Sport und Unternehmungen aus „Mein Tag“: Tage mit Beschwerden verglichen mit Tagen ohne.':'Mahlzeiten 1–6 Stunden vor dem Beginn jedes Eintrags, verglichen mit Tagen ohne Beschwerden.';
+  let h='<div class="card"><b>🍽️ Was hast du davor gegessen?</b>';
+  if(n<5)return h+'<p class="muted small">'+intro+'</p><p class="small">Noch zu wenige Einträge für Prozentwerte: <b>'+n+' von mindestens 5</b>. Trag weiter Symptome und Mahlzeiten mit Uhrzeit ein.</p>'+note+'</div>';
+  h+='<div class="seg" style="margin-top:8px">'+[['food','Lebensmittel'],['tag','Kategorien'],['time','Uhrzeit'],['day','Alltag']].map(([k,l])=>'<button class="'+(mode===k?'on':'')+'" onclick="app.ana(\''+k+'\')">'+l+'</button>').join('')+'</div><p class="muted small">'+intro+'</p>';
+  const P=isDay?A.dpre:A.pre,B=isDay?A.dbase:A.base;
+  if(P.length<3||B.length<3){
+    h+='<p class="small">'+(isDay?'Für den Alltags-Vergleich braucht es je mindestens 3 Tage mit und ohne Beschwerden, an denen du „Mein Tag“ ausgefüllt hast (bisher '+P.length+' mit, '+B.length+' ohne).'
+      :A.pre.length<3?'Vor '+A.noData+' von '+n+' Einträgen ist in den 6 Stunden davor kein Essen mit Uhrzeit eingetragen. Es braucht mindestens 3 Einträge mit Essen davor.'
+      :'Es braucht noch ein paar Tage <b>ohne</b> diese Beschwerden, an denen du Essen eingetragen hast (bisher '+A.base.length+'). Nur so lässt sich vergleichen.')+'</p>';
+    return h+note+'</div>';}
+  const rows=compareFeat(P,B,isDay?'day':mode);
+  h+='<div class="legend"><span><i class="lg" style="background:var(--pre)"></i>'+(isDay?'an Tagen mit Beschwerden':'vor Beschwerden')+'</span><span><i class="lg" style="background:var(--muted);opacity:.6"></i>an Tagen ohne Beschwerden</span></div>';
+  if(!rows.length)h+='<p class="muted small">Noch nichts taucht mindestens zweimal '+(isDay?'an Beschwerdetagen':'vor Beschwerden')+' auf.</p>';
+  else h+='<div class="ana">'+rows.map(r=>'<div class="arow"><div class="an"><span>'+esc(r.label)+'</span><span class="muted small">'+r.n+(isDay?' Tage':'× davor')+' · '+(r.d>=0?'+':'−')+Math.abs(Math.round(r.d*100))+' Pkt.</span></div>'
     +'<div class="bar2 p"><span class="tr2"><i style="width:'+Math.round(r.p*100)+'%"></i></span><span>'+pct(r.p)+'</span></div>'
     +'<div class="bar2 b"><span class="tr2"><i style="width:'+Math.round(r.b*100)+'%"></i></span><span>'+pct(r.b)+'</span></div></div>').join('')+'</div>';
-  const avgGap=A.gaps.length?A.gaps.reduce((a,b)=>a+b,0)/A.gaps.length:null;
-  h+='<p class="muted small">Basis: '+A.pre.length+' Einträge mit Essen davor · '+A.base.length+' Tage ohne Beschwerden'+(A.noData?' · bei '+A.noData+' Einträgen war davor kein Essen eingetragen':'')+(A.excluded?' · '+A.excluded+' Einträge während einer Krankheit nicht mitgezählt':'')+'.'+(avgGap!=null?' Zuletzt gegessen hast du im Schnitt '+fmtNum(avgGap.toFixed(1))+' Stunden vor den Beschwerden.':'')+'</p>';
-  if(A.span<14)h+='<p class="small" style="color:var(--flag)">Bisher erst '+A.span+' Tage mit Essensdaten. Die Werte können sich noch stark ändern.</p>';
+  if(isDay)h+='<p class="muted small">Basis: '+P.length+' Tage mit Beschwerden · '+B.length+' Tage ohne, jeweils mit ausgefülltem „Mein Tag“.</p>';
+  else{const avgGap=A.gaps.length?A.gaps.reduce((a,b)=>a+b,0)/A.gaps.length:null;
+    h+='<p class="muted small">Basis: '+A.pre.length+' Einträge mit Essen davor · '+A.base.length+' Tage ohne Beschwerden'+(A.noData?' · bei '+A.noData+' Einträgen war davor kein Essen eingetragen':'')+(A.excluded?' · '+A.excluded+' Einträge während einer Krankheit nicht mitgezählt':'')+(A.allDay?' · '+A.allDay+' ganztägige Einträge ohne Uhrzeit nicht im Stunden-Vergleich':'')+'.'+(avgGap!=null?' Zuletzt gegessen hast du im Schnitt '+fmtNum(avgGap.toFixed(1))+' Stunden vor den Beschwerden.':'')+'</p>';
+    if(A.span<14)h+='<p class="small" style="color:var(--flag)">Bisher erst '+A.span+' Tage mit Essensdaten. Die Werte können sich noch stark ändern.</p>';}
   return h+note+'</div>';
 }
+
+/* ---------- Dauerthemen ---------- */
+const quickChips=tp=>tp.symptomIds.filter(typeById).map(sid=>'<button class="chip sm" onclick="app.quickSym(\''+sid+'\')">+ '+esc(typeName(sid))+'</button>').join('')||'<span class="muted small">Noch keine Symptome zugeordnet.</span>';
+function topicsSection(){const t=todayKey(),a30=addDays(t,-29);
+  let h='<div class="row" style="margin-top:4px"><h3 style="margin:10px 0 0">Dauerthemen</h3><button class="btn small" onclick="app.topicForm()">+ Neu</button></div>';
+  if(!db.topics.length)h+='<div class="card"><b>Beschwerden dauerhaft im Blick</b><p class="muted small">Fasse zusammengehörige Symptome zu einem Dauerthema zusammen. Du bekommst Schnell-Einträge auf der Startseite, einen täglichen Gesamtwert und eine gemeinsame Auswertung.</p><button class="btn primary" onclick="app.topicForm(null,true)">Vorlage „Magen & Reflux“ anlegen</button></div>';
+  else h+=db.topics.map(tp=>{const n=entriesOfMany(tp.symptomIds).filter(e=>e.ts.slice(0,10)>=a30).length,ds=Object.keys(tp.days).sort().slice(-21);
+    return '<div class="ill" role="button" tabindex="0" onclick="app.openTopic(\''+tp.id+'\')"><div class="row"><b>'+esc(tp.name)+'</b><span class="muted small">'+n+'× in 30 Tagen</span></div><div class="muted small">'+tp.symptomIds.filter(typeById).map(x=>esc(typeName(x))).join(' · ')+'</div>'
+      +(ds.length?'<div class="strip">'+ds.map(k=>'<span class="sc" style="background:'+sevColor(tp.days[k])+'"></span>').join('')+'</div>':'')+'</div>';}).join('');
+  return h+'<h3>Alle Symptome</h3>';}
+function viewTopic(id){
+  const tp=topicById(id);if(!tp){st.topic=null;return viewSymptomList();}
+  if(!st.month)st.month=monthKey(todayKey());
+  const t=todayKey(),a30=addDays(t,-29),es=entriesOfMany(tp.symptomIds),L=es.filter(e=>e.ts.slice(0,10)>=a30);
+  const avg=L.length?L.reduce((s,e)=>s+e.severity,0)/L.length:null,r30=Object.keys(tp.days).filter(k=>k>=a30),ravg=r30.length?r30.reduce((s,k)=>s+tp.days[k],0)/r30.length:null;
+  const byDay={};es.forEach(e=>daysOf(e).forEach(k=>{byDay[k]=Math.max(byDay[k]||0,e.severity);}));
+  let h='<button class="back" onclick="app.back()">‹ Symptome</button><div class="row"><h1>'+esc(tp.name)+'</h1><button class="link" onclick="app.topicForm(\''+id+'\')">Bearbeiten</button></div>';
+  h+='<div class="stats"><div><b>'+L.length+'</b><span>in 30 Tagen</span></div><div><b>'+(avg!=null?fmtNum(avg.toFixed(1)):'–')+'</b><span>Ø Stärke</span></div><div><b>'+(ravg!=null?fmtNum(ravg.toFixed(1)):'–')+'</b><span>Ø Tageswert</span></div></div>';
+  if(tp.daily)h+='<div class="card"><b>Wie war es heute insgesamt?</b><div class="muted small">1 = kaum Beschwerden · 10 = extrem</div>'+sevButtons(tp.days[t],'app.rateTopic(\''+id+'\',\''+t+'\',')+'<button class="link" onclick="app.rateTopicSheet(\''+id+'\')">Anderen Tag bewerten</button></div>';
+  h+='<div class="card"><b>Schnell eintragen</b><div style="margin-top:8px">'+quickChips(tp)+'</div></div>';
+  h+='<div class="card">'+calendar(st.month,(k,d)=>{const v=tp.days[k]||byDay[k];return '<div class="d heat'+(k===t?' today':'')+'" style="'+(v?'background:'+sevColor(v)+';color:#fff':'')+'">'+d+'</div>';})+'<div class="legend"><span>Farbe = Tageswert, sonst stärkstes Symptom</span><span><span class="scale"></span></span></div></div>';
+  if(tp.daily)h+='<div class="card"><b>Tageswert der letzten 60 Tage</b>'+lineChart(addDays(t,-59),t,tp.days,'tp'+id,'Noch keine Tageswerte.')+'</div>';
+  h+='<div class="card"><div class="row"><b>Alle Symptome zusammen</b><div class="seg"><button class="'+(st.chartMode==='week'?'on':'')+'" onclick="app.chart(\'week\')">Wochen</button><button class="'+(st.chartMode==='month'?'on':'')+'" onclick="app.chart(\'month\')">Monate</button></div></div>'+symptomChart(es,st.chartMode)+'<div class="muted small">Balken = Anzahl (links) · Punkte = Ø Stärke (rechts)</div></div>';
+  h+=foodAnalysisCard(tp.symptomIds);
+  const ths=db.therapies.filter(x=>x.target&&x.target.type==='t'&&x.target.id===id);
+  if(ths.length)h+='<div class="card"><b>Therapien dagegen</b>'+ths.map(x=>'<div><button class="link" onclick="app.openTher(\''+x.id+'\')">'+kindOf(x)[0]+' '+esc(x.name)+'</button></div>').join('')+'</div>';
+  h+='<h3>Symptome in diesem Thema</h3>'+tp.symptomIds.filter(typeById).map(sid=>'<button class="entry" onclick="app.openSym(\''+sid+'\')"><span class="sev" style="background:var(--accent-2)">'+entriesOf(sid).length+'×</span><span class="grow"><b>'+esc(typeName(sid))+'</b></span></button>').join('');
+  if(es.length)h+='<h3>Letzte Einträge</h3>'+es.slice(0,15).map(e=>entryRow(e,true)).join('');
+  return h;
+}
+function topicFormHtml(){const f=st.tf,low=x=>x.toLowerCase(),isSel=x=>f.sel.some(s=>low(s)===low(x));
+  const mine=[...new Set([...db.symptomTypes.map(t=>t.name),...f.sel.filter(x=>!MAGEN.some(m=>low(m)===low(x)))])];
+  const sug=MAGEN.filter(m=>!db.symptomTypes.some(t=>low(t.name)===low(m)));
+  return '<div class="panel">'+sheetHead(f.id?'Dauerthema bearbeiten':'Neues Dauerthema')
+  +'<label for="tfName">Name</label><input id="tfName" value="'+esc(f.name)+'" placeholder="z. B. Magen & Reflux" oninput="app.tfSet(\'name\',this.value)">'
+  +'<label>Welche Symptome gehören dazu?</label>'
+  +(mine.length?'<div class="muted small">Deine Symptome</div><div style="margin-top:4px">'+chipRow(mine,isSel,'app.tfToggle')+'</div>':'')
+  +(sug.length?'<div class="muted small" style="margin-top:8px">Vorschläge</div><div style="margin-top:4px">'+chipRow(sug,isSel,'app.tfToggle')+'</div>':'')
+  +'<div class="inl"><input id="tfNew" placeholder="Weiteres Symptom"><button class="btn small" onclick="app.tfAdd()">+</button></div>'
+  +'<p class="muted small">Ein Symptom kann auch zu mehreren Dauerthemen gehören. Bisherige Einträge zählen automatisch mit.</p>'
+  +'<label class="check"><input type="checkbox" id="tfDaily"'+(f.daily?' checked':'')+' onchange="app.tfSet(\'daily\',this.checked)"> Täglich einen Gesamtwert (1–10) abfragen</label>'
+  +'<div class="actions"><button class="btn primary" onclick="app.saveTopic()">Speichern</button>'+(f.id?'<button class="btn danger" onclick="app.delTopic()">Löschen</button>':'')+'</div></div>';}
 
 /* ---------- Eintrag-Formular ---------- */
 function chipsHtml(){
@@ -552,16 +632,34 @@ function entrySheet(isEdit){
   +'<input id="newType" placeholder="Neues Symptom …" autocomplete="off" value="'+esc(st.draftNew)+'" oninput="app.newType(this.value)">'
   +'<label for="sevIn">Stärke: <b id="sevVal" style="color:'+sevColor(d.severity)+'">'+d.severity+'</b> <span class="muted small">(1 = kaum spürbar · 10 = extrem)</span></label>'
   +'<input id="sevIn" type="range" min="1" max="10" step="1" value="'+d.severity+'" oninput="app.sev(this.value)">'
-  +'<label for="tsIn">Zeitpunkt</label><input id="tsIn" type="datetime-local" value="'+d.ts+'" onchange="app.setTs(this.value)">'
+  +whenHtml()
   +'<label for="noteIn">Beschreibung</label><textarea id="noteIn" rows="3" placeholder="Wie fühlt es sich an? Wo genau? Wie lange?" oninput="app.df(\'note\',this.value)">'+esc(d.note)+'</textarea>'
   +(ills.length?'<label for="illIn">Gehört zu Krankheit</label><select id="illIn" onchange="app.df(\'illnessId\',this.value||null)"><option value="">– keine –</option>'+ills.map(i=>'<option value="'+i.id+'"'+(d.illnessId===i.id?' selected':'')+'>'+esc(i.name)+'</option>').join('')+'</select>':'')
   +'<label class="check"><input type="checkbox" id="suspIn"'+(d.suspect?' checked':'')+' onchange="app.toggleSuspect(this.checked)"> ⚑ Verdacht markieren</label>'
   +'<div id="susp" class="'+(d.suspect?'':'hidden')+'"><input id="suspText" placeholder="Ich vermute, das kam von … (z. B. Milch, Stress)" value="'+esc(d.suspectText)+'" oninput="app.df(\'suspectText\',this.value)">'+suspectChips()+'</div>'
   +'<div class="actions"><button class="btn primary" onclick="app.saveEntry()">Speichern</button>'+(isEdit?'<button class="btn danger" onclick="app.delEntry()">Löschen</button>':'')+'</div></div>';
 }
+function whenHtml(){const d=st.draft,w=d.when||'time',day=d.ts.slice(0,10);
+  let h='<label>Seit wann?</label><div class="seg">'+[['time','Uhrzeit'],['phase','Tagesphase'],['day','Ganzer Tag']].map(([k,l])=>'<button class="'+(w===k?'on':'')+'" onclick="app.setWhen(\''+k+'\')">'+l+'</button>').join('')+'</div>';
+  if(w==='time')h+='<input id="tsIn" type="datetime-local" style="margin-top:8px" value="'+d.ts+'" onchange="app.setTs(this.value)">';
+  else{h+='<input id="dIn" type="date" style="margin-top:8px" value="'+day+'" onchange="app.setDay(this.value)">';
+    if(w==='phase')h+='<div style="margin-top:8px">'+Object.keys(PHASES).map(p=>'<button class="chip sm'+(d.phase===p?' on':'')+'" onclick="app.setPhase(\''+p+'\')">'+PHASES[p][0]+' · '+PHASES[p][1].slice(0,2)+'–'+PHASES[p][2].slice(0,2)+' Uhr</button>').join('')+'</div>';}
+  if(w==='day'){const ed=d.end&&d.end.slice(0,10)>day?d.end.slice(0,10):day;
+    return h+'<label for="dEnd">Bis einschließlich</label><input id="dEnd" type="date" min="'+day+'" value="'+ed+'" onchange="app.setDayEnd(this.value)"><div class="muted small" style="margin-top:4px">Für mehrere Tage am Stück ein späteres Datum wählen.</div>';}
+  const m=d.endMode||'none';
+  h+='<label>Bis wann?</label><div class="seg">'+[['now','bis jetzt'],['custom','Ende angeben'],['none','kein Ende']].map(([k,l])=>'<button class="'+(m===k?'on':'')+'" onclick="app.setEndMode(\''+k+'\')">'+l+'</button>').join('')+'</div>';
+  if(m==='custom')h+='<div style="margin-top:8px">'+[[30,'30 min'],[60,'1 h'],[120,'2 h'],[240,'4 h'],[480,'8 h']].map(([v,l])=>'<button class="chip sm'+(d.end&&tsDiffMin(d.ts,d.end)===v?' on':'')+'" onclick="app.setDur('+v+')">'+l+'</button>').join('')+'</div><input id="endIn" type="datetime-local" value="'+(d.end||addMin(d.ts,60))+'" onchange="app.setEnd(this.value)">';
+  const endTs=m==='now'?nowStamp():m==='custom'?(d.end||addMin(d.ts,60)):null;
+  if(endTs&&m==='now'&&tsDiffMin(d.ts,endTs)<=0)h+='<div class="muted small" style="margin-top:6px">Beginnt gerade. Die Dauer kannst du später ergänzen, indem du den Eintrag antippst.</div>';
+  else if(endTs){const dm=tsDiffMin(d.ts,endTs);h+='<div class="small" style="margin-top:6px;color:'+(dm>0?'var(--muted)':'var(--danger)')+'">'+(dm>0?'Dauer: '+fmtDur(dm):'Das Ende liegt vor dem Beginn.')+'</div>';}
+  else h+='<div class="muted small" style="margin-top:6px">Wird als einzelner Zeitpunkt gespeichert.</div>';
+  return h;}
+const rerenderEntry=()=>refreshSheet(entrySheet(!!st.draft.id));
 function openEntry(id,preset){
   const e=id?db.entries.find(x=>x.id===id):null;
   st.draft=e?Object.assign({},e):Object.assign({id:null,typeId:null,ts:todayKey()+'T'+nowTime(),severity:5,note:'',illnessId:null,suspect:false,suspectText:''},preset||{});
+  const dr=st.draft;dr.when=dr.when||'time';
+  dr.endMode=e?(dr.end?'custom':'none'):(dr.ts.slice(0,10)===todayKey()?'now':'none');
   st.draftNew='';
   openSheet(entrySheet(!!e));
 }
@@ -625,15 +723,15 @@ function adherence(t){
 const lastRating=t=>{const k=Object.keys(t.ratings).sort();return k.length?k[k.length-1]:null;};
 function ratingDue(t){const k=todayKey();if(!therActive(t,k))return false;const l=lastRating(t);return !l||diffDays(l,k)>=2;}
 function beforeAfter(t){
-  if(!t.target||t.target.type!=='s'||!typeById(t.target.id))return'';
+  const tids=!t.target?null:t.target.type==='s'?(typeById(t.target.id)?[t.target.id]:null):t.target.type==='t'&&topicById(t.target.id)?topicById(t.target.id).symptomIds:null;if(!tids||!tids.length)return'';
   const today=todayKey(),end=t.end&&t.end<today?t.end:today;if(end<t.start)return'';
-  const since=diffDays(t.start,end)+1,nm=esc(typeName(t.target.id));
+  const since=diffDays(t.start,end)+1,nm=esc(targetName(t));
   if(since<7)return '<p class="muted small">Ab dem 7. Tag siehst du hier, wie oft „'+nm+'“ vorher und seitdem aufgetreten ist.</p>';
-  const es=entriesOf(t.target.id),b0=addDays(t.start,-30);
+  const es=entriesOfMany(tids),b0=addDays(t.start,-30);
   const bef=es.filter(e=>{const k=e.ts.slice(0,10);return k>=b0&&k<t.start;}),aft=es.filter(e=>{const k=e.ts.slice(0,10);return k>=t.start&&k<=end;});
   const avg=l=>l.length?(l.reduce((s,e)=>s+e.severity,0)/l.length).toFixed(1).replace('.',','):'–';
   const rate=String(Math.round(aft.length/since*300)/10).replace('.',',');
-  return '<div class="ba"><div><span class="muted small">30 Tage vor Beginn</span><b>'+bef.length+'×</b><span class="muted small">Ø Stärke '+avg(bef)+'</span></div><div><span class="muted small">Seitdem, pro 30 Tage</span><b>'+rate+'×</b><span class="muted small">Ø Stärke '+avg(aft)+'</span></div></div><p class="muted small">Zählt deine Einträge für „'+nm+'“.</p>';
+  return '<div class="ba"><div><span class="muted small">30 Tage vor Beginn</span><b>'+bef.length+'×</b><span class="muted small">Ø Stärke '+avg(bef)+'</span></div><div><span class="muted small">Seitdem, pro 30 Tage</span><b>'+rate+'×</b><span class="muted small">Ø Stärke '+avg(aft)+'</span></div></div><p class="muted small">Zählt deine Symptom-Einträge für „'+nm+'“.</p>';
 }
 function therCard(t){
   const k=kindOf(t),t0=todayKey(),act=therActive(t,t0),adh=adherence(t),tn=targetName(t);
@@ -692,7 +790,8 @@ function therFormHtml(t){
   const sel=(type,id)=>t.target&&t.target.type===type&&t.target.id===id?' selected':'';
   const opts='<option value="">– nichts Bestimmtes –</option>'
     +(db.symptomTypes.length?'<optgroup label="Symptome">'+db.symptomTypes.map(s=>'<option value="s:'+s.id+'"'+sel('s',s.id)+'>'+esc(s.name)+'</option>').join('')+'</optgroup>':'')
-    +(db.illnesses.length?'<optgroup label="Krankheiten">'+db.illnesses.map(i=>'<option value="i:'+i.id+'"'+sel('i',i.id)+'>'+esc(i.name)+'</option>').join('')+'</optgroup>':'');
+    +(db.illnesses.length?'<optgroup label="Krankheiten">'+db.illnesses.map(i=>'<option value="i:'+i.id+'"'+sel('i',i.id)+'>'+esc(i.name)+'</option>').join('')+'</optgroup>':'')
+    +(db.topics.length?'<optgroup label="Dauerthemen">'+db.topics.map(x=>'<option value="t:'+x.id+'"'+sel('t',x.id)+'>'+esc(x.name)+'</option>').join('')+'</optgroup>':'');
   const plan=t.plan||{times:1,per:'day'};
   return '<div class="panel">'+sheetHead(t.id?'Therapie bearbeiten':'Neue Therapie')
   +'<label for="thName">Name</label><input id="thName" placeholder="z. B. Creme Ellenbogen, Schulterübungen" value="'+esc(t.name||'')+'">'
@@ -769,7 +868,7 @@ function viewData(){
   +'<div class="card"><b>💾 Backup</b><p class="muted small">Deine Daten liegen nur auf diesem Gerät, nichts wird hochgeladen. Speichere regelmäßig eine Backup-Datei, z. B. in iCloud Drive. Fotos sind im Backup enthalten.</p><p class="small">Letztes Backup: <b>'+(lb?fmtDate(lb.slice(0,10)):'noch nie')+'</b></p>'
   +'<button class="btn primary" onclick="app.exportData()">Backup exportieren</button><button class="btn" onclick="document.getElementById(\'imp\').click()">Backup importieren</button><input type="file" id="imp" accept=".json,application/json" class="hidden" onchange="app.importData(this)"></div>'
   +'<div class="card"><b>🍽️ Ernährungsplan importieren</b><p class="muted small">Trägt Mahlzeiten mit Uhrzeit, Zutaten und Nährwerten aus einer Plan-Datei (.json) bei „Mein Tag“ ein. Deine übrigen Daten bleiben erhalten. Was du anders gegessen hast, kannst du danach im Tag löschen oder neu eintragen.</p><button class="btn primary" onclick="document.getElementById(\'impMeals\').click()">Plan-Datei wählen</button><input type="file" id="impMeals" accept=".json,application/json" class="hidden" onchange="app.importMeals(this)"></div>'
-  +'<div class="card"><b>Übersicht</b><p class="muted small">'+db.entries.length+' Symptom-Einträge · '+db.entries.filter(e=>e.suspect).length+' mit Verdacht · '+db.illnesses.length+' Krankheiten · '+db.therapies.length+' Therapien · '+nPh+' Fotos · '+Object.keys(db.days).length+' Tage protokolliert</p></div>'
+  +'<div class="card"><b>Übersicht</b><p class="muted small">'+db.entries.length+' Symptom-Einträge · '+db.entries.filter(e=>e.suspect).length+' mit Verdacht · '+db.illnesses.length+' Krankheiten · '+db.therapies.length+' Therapien · '+db.topics.length+' Dauerthemen · '+nPh+' Fotos · '+Object.keys(db.days).length+' Tage protokolliert</p></div>'
   +'<div class="card"><b>📱 Als App aufs iPhone</b><ol class="small"><li>Diese Seite in Safari öffnen</li><li>Teilen-Symbol antippen</li><li>„Zum Home-Bildschirm“ wählen</li></ol><p class="muted small">Danach immer über das Icon öffnen. Die Daten gehören zu der App auf dem Home-Bildschirm.</p></div>'
   +'<div class="card"><b>Gefahrenzone</b><br><button class="btn danger" onclick="app.wipe()">Alle Daten löschen</button></div>';
 }
@@ -861,12 +960,31 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- Aktionen ---------- */
 window.app={
-  tab(t){st.tab=t;st.id=null;st.month=null;render();window.scrollTo(0,0);},
-  back(){st.id=null;st.month=null;render();window.scrollTo(0,0);},
+  tab(t){st.tab=t;st.id=null;st.topic=null;st.month=null;render();window.scrollTo(0,0);},
+  back(){if(st.id&&st.topic)st.id=null;else{st.id=null;st.topic=null;}st.month=null;render();window.scrollTo(0,0);},
   mon(n){st.month=shiftMonth(st.month,n);render();},
   selDay(k){st.selDay=k;render();},
   chart(m){st.chartMode=m;render();},
   ana(m){st.anaMode=m;render();},
+  openTopic(id){st.tab='symptoms';st.topic=id;st.id=null;st.month=null;closeSheet();render();window.scrollTo(0,0);},
+  quickSym(sid){const pre={typeId:sid};if(st.tab==='home'&&st.selDay!==todayKey())pre.ts=st.selDay+'T12:00';openEntry(null,pre);},
+  rateTopic(id,k,v){const tp=topicById(id);if(!tp)return;tp.days[k]=v;save();closeSheet();render();toast(fmtDay(k)+': Tageswert '+v);},
+  rateTopicSheet(id){const tp=topicById(id),k=todayKey();
+    openSheet('<div class="panel">'+sheetHead('Tageswert')+'<p class="muted small">Wie war „'+esc(tp.name)+'“ an diesem Tag insgesamt? 1 = kaum Beschwerden · 10 = extrem</p><label for="tpDate">Datum</label><input type="date" id="tpDate" value="'+k+'" max="'+k+'" onchange="app.tpRefresh(\''+id+'\')"><div id="tpBtns">'+sevButtons(tp.days[k],'app.rateTopicDate(\''+id+'\',')+'</div></div>');},
+  tpRefresh(id){const tp=topicById(id),k=$('#tpDate').value;$('#tpBtns').innerHTML=sevButtons(tp.days[k],'app.rateTopicDate(\''+id+'\',');},
+  rateTopicDate(id,v){const k=$('#tpDate').value;if(!k)return toast('Bitte ein Datum wählen');app.rateTopic(id,k,v);},
+  topicForm(id,tpl){const tp=id?topicById(id):null;
+    st.tf=tp?{id:tp.id,name:tp.name,sel:tp.symptomIds.filter(typeById).map(typeName),daily:tp.daily!==false}:{id:null,name:tpl?'Magen & Reflux':'',sel:tpl?['Sodbrennen','Saures Aufstoßen','Druck im Oberbauch','Völlegefühl']:[],daily:true};
+    openSheet(topicFormHtml());},
+  tfSet(k,v){st.tf[k]=v;},
+  tfToggle(v){const s=st.tf.sel,i=s.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(i>=0)s.splice(i,1);else s.push(v);refreshSheet(topicFormHtml());},
+  tfAdd(){const v=($('#tfNew').value||'').trim().replace(/\s+/g,' ');if(!v)return;if(!st.tf.sel.some(x=>x.toLowerCase()===v.toLowerCase()))st.tf.sel.push(v);refreshSheet(topicFormHtml());},
+  saveTopic(){const f=st.tf,name=(f.name||'').trim();if(!name)return toast('Bitte einen Namen eingeben');if(!f.sel.length)return toast('Bitte mindestens ein Symptom auswählen');
+    const ids=[...new Set(f.sel.map(n=>getOrCreateType(n).id))];let tp=f.id&&topicById(f.id);
+    if(tp)Object.assign(tp,{name,symptomIds:ids,daily:!!f.daily});else{tp={id:uid(),name,symptomIds:ids,daily:!!f.daily,days:{}};db.topics.push(tp);}
+    save();closeSheet();st.tab='symptoms';st.id=null;st.topic=tp.id;st.month=null;render();window.scrollTo(0,0);toast('Gespeichert ✓');},
+  delTopic(){const id=st.tf.id;ask('Dieses Dauerthema löschen? Die Symptome und alle Einträge bleiben erhalten, nur die Tageswerte gehen verloren.','Löschen',()=>{
+    db.topics=db.topics.filter(x=>x.id!==id);db.therapies.forEach(x=>{if(x.target&&x.target.type==='t'&&x.target.id===id)x.target=null;});save();st.topic=null;render();toast('Gelöscht');},true);},
   close:closeSheet,
   askOk(){const f=st.askFn;st.askFn=null;closeSheet();if(f)f();},
   fab(){
@@ -883,7 +1001,20 @@ window.app={
   sev(v){st.draft.severity=+v;const el=$('#sevVal');el.textContent=v;el.style.color=sevColor(+v);},
   df(k,v){st.draft[k]=v;},
   setTs(v){if(!v)return;st.draft.ts=v.slice(0,16);if(st.draft.illnessId){const i=illById(st.draft.illnessId);if(!i||!illActiveOn(i,v.slice(0,10)))st.draft.illnessId=null;}
-    const keep=st.draftNew;openSheet(entrySheet(!!st.draft.id));st.draftNew=keep;$('#newType').value=keep;$('#chips').innerHTML=chipsHtml();},
+    const keep=st.draftNew;refreshSheet(entrySheet(!!st.draft.id));st.draftNew=keep;$('#newType').value=keep;$('#chips').innerHTML=chipsHtml();},
+  setWhen(w){const d=st.draft,day=d.ts.slice(0,10),was=d.when||'time';if(w===was)return;d.when=w;
+    if(w==='phase'){d.phase=d.phase||phaseOf(d.ts.slice(11,16));d.ts=day+'T'+PHASES[d.phase][1];}
+    if(w==='day'){d.ts=day+'T00:00';d.end=day+'T23:59';}
+    else if(was==='day'){d.end=null;d.endMode=day===todayKey()?'now':'none';if(w==='time')d.ts=day+'T'+(day===todayKey()?nowTime():'12:00');}
+    rerenderEntry();},
+  setDay(v){if(!v)return;const d=st.draft,old=d.ts;d.ts=v+d.ts.slice(10);
+    if(d.when==='day'){if(!d.end||d.end.slice(0,10)<v)d.end=v+'T23:59';}else if(d.end)d.end=addMin(d.ts,tsDiffMin(old,d.end));
+    if(d.illnessId){const i=illById(d.illnessId);if(!i||!illActiveOn(i,v))d.illnessId=null;}rerenderEntry();},
+  setPhase(p){const d=st.draft;d.phase=p;d.ts=d.ts.slice(0,10)+'T'+PHASES[p][1];rerenderEntry();},
+  setDayEnd(v){if(!v)return;const d=st.draft,day=d.ts.slice(0,10);d.end=(v<day?day:v)+'T23:59';rerenderEntry();},
+  setEndMode(m){const d=st.draft;d.endMode=m;if(m==='custom'&&!d.end)d.end=addMin(d.ts,60);rerenderEntry();},
+  setDur(min){const d=st.draft;d.endMode='custom';d.end=addMin(d.ts,min);rerenderEntry();},
+  setEnd(v){if(!v)return;st.draft.end=v.slice(0,16);rerenderEntry();},
   toggleSuspect(on){st.draft.suspect=on;$('#susp').classList.toggle('hidden',!on);if(on)setTimeout(()=>$('#suspText').focus(),50);},
   setSuspect(t){st.draft.suspectText=t;$('#suspText').value=t;},
   saveEntry(){
@@ -891,6 +1022,11 @@ window.app={
     if(st.draftNew.trim())d.typeId=getOrCreateType(st.draftNew).id;
     if(!d.typeId||!typeById(d.typeId))return toast('Bitte ein Symptom wählen oder eingeben');
     if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.ts))return toast('Bitte einen gültigen Zeitpunkt wählen');
+    if(d.when==='day'){const day=d.ts.slice(0,10);d.end=(d.end&&d.end.slice(0,10)>day?d.end.slice(0,10):day)+'T23:59';d.phase=null;}
+    else{if(d.when!=='phase')d.phase=null;
+      if(d.endMode==='now'){d.end=nowStamp();if(tsDiffMin(d.ts,d.end)<=0)d.end=null;}else if(d.endMode==='none')d.end=null;
+      if(d.end&&tsDiffMin(d.ts,d.end)<=0)return toast('Das Ende liegt vor dem Beginn');}
+    delete d.endMode;
     d.suspectText=(d.suspectText||'').trim();d.note=(d.note||'').trim();
     if(!d.suspect)d.suspectText='';
     if(d.id){const ix=db.entries.findIndex(x=>x.id===d.id);db.entries[ix]=d;}
@@ -907,6 +1043,7 @@ window.app={
     if(other)return ask('„'+other.name+'“ gibt es schon. Beide zusammenführen?','Zusammenführen',()=>{
       db.entries.forEach(e=>{if(e.typeId===id)e.typeId=other.id;});
       db.therapies.forEach(x=>{if(x.target&&x.target.type==='s'&&x.target.id===id)x.target.id=other.id;});
+      db.topics.forEach(x=>{x.symptomIds=[...new Set(x.symptomIds.map(v=>v===id?other.id:v))];});
       db.symptomTypes=db.symptomTypes.filter(x=>x.id!==id);st.id=other.id;save();render();});
     t.name=n;save();closeSheet();render();},
   illForm(id){openSheet(illFormHtml(id?illById(id):{}));},
